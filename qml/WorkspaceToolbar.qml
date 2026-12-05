@@ -35,123 +35,172 @@ ToolBar {
         id: readingSettings
     }
 
+    Timer {
+        id: savedFeedback
+        interval: 1800
+    }
+
+    Connections {
+        target: toolbar.workspace
+
+        function onDocumentSaved() {
+            savedFeedback.restart()
+        }
+
+        function onDocumentChanged() {
+            savedFeedback.stop()
+        }
+
+        function onDraftChanged() {
+            if (toolbar.workspace.dirty)
+                savedFeedback.stop()
+        }
+    }
+
     contentItem: ColumnLayout {
         spacing: 5
 
         RowLayout {
+            id: headerRow
+
+            readonly property real sideWidth: Math.max(navigation.implicitWidth, utilities.implicitWidth)
+
             Layout.fillWidth: true
 
-            ActionButton {
-                text: qsTr("Projects")
-                visible: toolbar.workspace.workspaceVisible
-                enabled: !toolbar.workspace.busy
-                onClicked: {
-                    toolbar.page.saveScroll()
-                    toolbar.workspace.showProjects()
-                }
-            }
+            Item {
+                Layout.minimumWidth: headerRow.sideWidth
+                Layout.preferredHeight: navigation.implicitHeight
 
-            ActionButton {
-                text: qsTr("Files")
-                visible: toolbar.workspace.workspaceVisible && toolbar.workspace.projectFolder.toString().length > 0
-                checkable: true
-                checked: toolbar.page.treeVisible
-                onClicked: toolbar.page.treeVisible = checked
-            }
+                RowLayout {
+                    id: navigation
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
 
-            ActionButton {
-                text: qsTr("Open folder")
-                visible: !toolbar.workspace.workspaceVisible
-                enabled: !toolbar.workspace.busy
-                onClicked: toolbar.dialogs.pickProjectFolder()
-            }
+                    ActionButton {
+                        text: qsTr("Projects")
+                        visible: toolbar.workspace.workspaceVisible
+                        enabled: !toolbar.workspace.busy
+                        onClicked: {
+                            toolbar.page.saveScroll()
+                            toolbar.workspace.showProjects()
+                        }
+                    }
 
-            ActionButton {
-                text: qsTr("Create project")
-                visible: !toolbar.workspace.workspaceVisible
-                enabled: !toolbar.workspace.busy
-                onClicked: toolbar.dialogs.pickNewProjectFolder()
-            }
+                    ActionButton {
+                        text: qsTr("Files")
+                        visible: toolbar.workspace.workspaceVisible && toolbar.workspace.projectFolder.toString().length > 0
+                        checkable: true
+                        checked: toolbar.page.treeVisible
+                        onClicked: toolbar.page.treeVisible = checked
+                    }
 
-            ActionButton {
-                text: qsTr("Open file")
-                enabled: !toolbar.workspace.busy
-                onClicked: {
-                    toolbar.page.saveScroll()
-                    toolbar.dialogs.pickFile()
+                    ActionButton {
+                        text: qsTr("Open folder")
+                        visible: !toolbar.workspace.workspaceVisible
+                        enabled: !toolbar.workspace.busy
+                        onClicked: toolbar.dialogs.pickProjectFolder()
+                    }
+
+                    ActionButton {
+                        text: qsTr("Create project")
+                        visible: !toolbar.workspace.workspaceVisible
+                        enabled: !toolbar.workspace.busy
+                        onClicked: toolbar.dialogs.pickNewProjectFolder()
+                    }
+
+                    ActionButton {
+                        text: qsTr("Open file")
+                        enabled: !toolbar.workspace.busy
+                        onClicked: {
+                            toolbar.page.saveScroll()
+                            toolbar.dialogs.pickFile()
+                        }
+                    }
                 }
             }
 
             Label {
                 Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideMiddle
-                text: toolbar.workspace.workspaceVisible
-                      ? toolbar.workspace.documentPath || toolbar.workspace.projectName : ""
+                text: !toolbar.workspace.workspaceVisible ? ""
+                      : toolbar.workspace.documentPath.split(/[/\\]/).pop() || toolbar.workspace.projectName
                 color: Theme.textColor
             }
 
-            BusyIndicator {
-                visible: running
-                running: toolbar.workspace.busy
-                Layout.preferredWidth: 24
-                Layout.preferredHeight: 24
-            }
+            Item {
+                Layout.minimumWidth: headerRow.sideWidth
+                Layout.preferredHeight: utilities.implicitHeight
 
-            ActionButton {
-                text: qsTr("Search project")
-                prominent: true
-                visible: toolbar.workspace.workspaceVisible && toolbar.workspace.projectId.length > 0
-                ToolTip.text: qsTr("Search project (Ctrl+K)")
-                ToolTip.visible: hovered
-                onClicked: toolbar.searchRequested()
-            }
+                RowLayout {
+                    id: utilities
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
 
-            ActionButton {
-                id: settingsButton
-
-                text: qsTr("Settings")
-                onClicked: settingsMenu.popup(settingsButton, 0, settingsButton.height)
-
-                ActionMenu {
-                    id: settingsMenu
-
-                    ActionMenu {
-                        title: qsTr("Appearance")
-
-                        MenuItem {
-                            text: qsTr("System")
-                            checkable: true
-                            checked: Theme.colorMode === "system"
-                            onTriggered: Theme.colorMode = "system"
-                        }
-
-                        MenuItem {
-                            text: qsTr("Light")
-                            checkable: true
-                            checked: Theme.colorMode === "light"
-                            onTriggered: Theme.colorMode = "light"
-                        }
-
-                        MenuItem {
-                            text: qsTr("Dark")
-                            checkable: true
-                            checked: Theme.colorMode === "dark"
-                            onTriggered: Theme.colorMode = "dark"
-                        }
+                    BusyIndicator {
+                        visible: running
+                        running: toolbar.workspace.busy
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
                     }
 
-                    MenuItem {
-                        text: qsTr("Reading settings…")
-                        onTriggered: readingSettings.open()
+                    ActionButton {
+                        text: qsTr("Search project")
+                        prominent: true
+                        visible: toolbar.workspace.workspaceVisible && toolbar.workspace.projectId.length > 0
+                        ToolTip.text: qsTr("Search project (Ctrl+K)")
+                        ToolTip.visible: hovered
+                        onClicked: toolbar.searchRequested()
                     }
 
-                    MenuSeparator {}
+                    ActionButton {
+                        id: settingsButton
 
-                    MenuItem {
-                        text: qsTr("Reopen last project on startup")
-                        checkable: true
-                        checked: toolbar.workspace.restoreLastProject
-                        onTriggered: toolbar.workspace.restoreLastProject = checked
+                        text: qsTr("Settings")
+                        onClicked: settingsMenu.popup(settingsButton, 0, settingsButton.height)
+
+                        ActionMenu {
+                            id: settingsMenu
+
+                            ActionMenu {
+                                title: qsTr("Appearance")
+
+                                MenuItem {
+                                    text: qsTr("System")
+                                    checkable: true
+                                    checked: Theme.colorMode === "system"
+                                    onTriggered: Theme.colorMode = "system"
+                                }
+
+                                MenuItem {
+                                    text: qsTr("Light")
+                                    checkable: true
+                                    checked: Theme.colorMode === "light"
+                                    onTriggered: Theme.colorMode = "light"
+                                }
+
+                                MenuItem {
+                                    text: qsTr("Dark")
+                                    checkable: true
+                                    checked: Theme.colorMode === "dark"
+                                    onTriggered: Theme.colorMode = "dark"
+                                }
+                            }
+
+                            MenuItem {
+                                text: qsTr("Reading settings…")
+                                onTriggered: readingSettings.open()
+                            }
+
+                            MenuSeparator {}
+
+                            MenuItem {
+                                text: qsTr("Reopen last project on startup")
+                                checkable: true
+                                checked: toolbar.workspace.restoreLastProject
+                                onTriggered: toolbar.workspace.restoreLastProject = checked
+                            }
+                        }
                     }
                 }
             }
@@ -193,14 +242,6 @@ ToolBar {
                 onClicked: toolbar.page.switchMode("source")
             }
 
-            Label {
-                Layout.fillWidth: true
-                color: Theme.secondaryTextColor
-                elide: Text.ElideRight
-                text: toolbar.workspace.diskChanged ? qsTr("File changed on disk")
-                    : toolbar.workspace.dirty ? qsTr("Unsaved changes") : qsTr("Saved")
-            }
-
             ActionButton {
                 text: qsTr("Outline")
                 symbol: "outline"
@@ -211,9 +252,20 @@ ToolBar {
                 onClicked: toolbar.page.contentsVisible = checked
             }
 
+            Label {
+                Layout.fillWidth: true
+                color: Theme.secondaryTextColor
+                elide: Text.ElideRight
+                text: toolbar.workspace.diskChanged ? qsTr("File changed on disk")
+                    : toolbar.workspace.dirty ? qsTr("Unsaved changes") : ""
+            }
+
             ActionButton {
-                text: qsTr("Save")
+                text: savedFeedback.running ? qsTr("Saved") : qsTr("Save")
+                showLabel: savedFeedback.running
                 symbol: "save"
+                ToolTip.text: text
+                ToolTip.visible: enabled && hovered
                 prominent: true
                 enabled: toolbar.workspace.dirty && !toolbar.workspace.busy
                 onClicked: toolbar.workspace.saveDocument()
@@ -221,7 +273,10 @@ ToolBar {
 
             ActionButton {
                 text: qsTr("Close file")
+                showLabel: false
                 symbol: "close"
+                ToolTip.text: text
+                ToolTip.visible: enabled && hovered
                 enabled: !toolbar.workspace.busy
                 onClicked: {
                     toolbar.page.saveScroll()

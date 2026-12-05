@@ -183,6 +183,7 @@ signals:
     void projectAvailableChanged();
     void documentChanged();
     void draftChanged();
+    void documentSaved();
     void sourceReset();
     void diskChangedChanged();
     void draftDecisionRequested();

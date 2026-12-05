@@ -9,6 +9,7 @@ ToolButton {
 
     property bool prominent: false
     property string symbol: ""
+    property bool showLabel: true
     readonly property color foreground: prominent && enabled ? Theme.accentText
         : enabled ? Theme.textColor : Theme.secondaryTextColor
 
@@ -36,6 +37,7 @@ ToolButton {
             }
 
             Label {
+                visible: control.showLabel
                 text: control.text
                 font: control.font
                 color: control.foreground
