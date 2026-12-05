@@ -211,35 +211,50 @@ ToolBar {
             spacing: 5
             visible: toolbar.workspace.workspaceVisible && toolbar.workspace.editable
 
-            ButtonGroup {
-                id: modes
-            }
+            Pane {
+                padding: 3
+                background: Rectangle {
+                    radius: Theme.controlRadius + 3
+                    color: Theme.hoverColor
+                }
 
-            ActionButton {
-                text: qsTr("Read")
-                symbol: "read"
-                checkable: true
-                checked: toolbar.page.mode === "read"
-                ButtonGroup.group: modes
-                onClicked: toolbar.page.switchMode("read")
-            }
+                ButtonGroup {
+                    id: modes
+                }
 
-            ActionButton {
-                text: qsTr("Visual")
-                symbol: "visual"
-                checkable: true
-                checked: toolbar.page.mode === "visual"
-                ButtonGroup.group: modes
-                onClicked: toolbar.page.switchMode("visual")
-            }
+                contentItem: RowLayout {
+                    spacing: 2
 
-            ActionButton {
-                text: qsTr("Source")
-                symbol: "source"
-                checkable: true
-                checked: toolbar.page.mode === "source"
-                ButtonGroup.group: modes
-                onClicked: toolbar.page.switchMode("source")
+                    ActionButton {
+                        text: qsTr("Read")
+                        symbol: "read"
+                        checkable: true
+                        checked: toolbar.page.mode === "read"
+                        ButtonGroup.group: modes
+                        segment: true
+                        onClicked: toolbar.page.switchMode("read")
+                    }
+
+                    ActionButton {
+                        text: qsTr("Visual")
+                        symbol: "visual"
+                        checkable: true
+                        checked: toolbar.page.mode === "visual"
+                        ButtonGroup.group: modes
+                        segment: true
+                        onClicked: toolbar.page.switchMode("visual")
+                    }
+
+                    ActionButton {
+                        text: qsTr("Source")
+                        symbol: "source"
+                        checkable: true
+                        checked: toolbar.page.mode === "source"
+                        ButtonGroup.group: modes
+                        segment: true
+                        onClicked: toolbar.page.switchMode("source")
+                    }
+                }
             }
 
             ActionButton {

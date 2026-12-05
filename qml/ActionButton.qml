@@ -8,6 +8,7 @@ ToolButton {
     id: control
 
     property bool prominent: false
+    property bool segment: false
     property string symbol: ""
     property bool showLabel: true
     property string caption: text
@@ -54,12 +55,15 @@ ToolButton {
     background: Rectangle {
         radius: Theme.controlRadius
         color: control.prominent && control.enabled ? Theme.accent
+            : control.segment && control.checked ? Theme.raisedColor
             : control.checked ? Theme.selectedColor
             : control.hovered || control.down ? Theme.hoverColor : "transparent"
         Behavior on color {
             ColorAnimation { duration: Theme.transitionDuration }
         }
-        border.width: control.visualFocus ? 2 : 0
-        border.color: control.prominent ? Theme.accentText : Theme.accent
+        border.width: control.visualFocus ? 2 : control.segment && control.checked ? 1 : 0
+        border.color: control.visualFocus
+            ? (control.prominent ? Theme.accentText : Theme.accent)
+            : Theme.panelBorderColor
     }
 }
