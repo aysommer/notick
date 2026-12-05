@@ -327,6 +327,7 @@ void WorkspaceController::commitDraft(const DocumentFile::Revision &expected)
             setDiskChanged(false);
             updateWatches(m_directories);
             emit draftChanged();
+            emit searchFilesChanged();
             continueAfterDraft();
         }
     });

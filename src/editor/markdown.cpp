@@ -54,6 +54,9 @@ QString safeHtml(const QString &source)
  */
 QString plainText(cmark_node *node)
 {
+    const auto type = cmark_node_get_type(node);
+    if (type == CMARK_NODE_HTML_INLINE || type == CMARK_NODE_HTML_BLOCK)
+        return {};
     if (const char *literal = cmark_node_get_literal(node))
         return QString::fromUtf8(literal);
     if (cmark_node_get_type(node) == CMARK_NODE_SOFTBREAK || cmark_node_get_type(node) == CMARK_NODE_LINEBREAK)
@@ -125,6 +128,24 @@ QString imageMarkup(const QUrl &reference, const QUrl &document, const QUrl &roo
 }
 
 /**
+ * Assigns a stable heading anchor shared by Read and search.
+ */
+QString headingAnchor(const QString &title, QSet<QString> &anchors)
+{
+    static const QRegularExpression space(QStringLiteral("\\s+"));
+    static const QRegularExpression punctuation(QStringLiteral("[^\\p{L}\\p{M}\\p{N}_-]"));
+    QString base = title.toCaseFolded().normalized(QString::NormalizationForm_C);
+    base.replace(space, QStringLiteral("-")).remove(punctuation);
+    if (base.isEmpty())
+        base = QStringLiteral("section");
+    QString id = base;
+    for (int suffix = 1; anchors.contains(id); ++suffix)
+        id = base + u'-' + QString::number(suffix);
+    anchors.insert(id);
+    return id;
+}
+
+/**
  * Converts cmark nodes to Qt rich text. Links, images and raw HTML are emitted
  * only through their restricted rendering paths.
  */
@@ -164,17 +185,8 @@ private:
      */
     QString heading(cmark_node *node)
     {
-        static const QRegularExpression space(QStringLiteral("\\s+"));
-        static const QRegularExpression punctuation(QStringLiteral("[^\\p{L}\\p{M}\\p{N}_-]"));
         const QString title = plainText(node).simplified();
-        QString base = title.toCaseFolded().normalized(QString::NormalizationForm_C);
-        base.replace(space, QStringLiteral("-")).remove(punctuation);
-        if (base.isEmpty())
-            base = QStringLiteral("section");
-        QString id = base;
-        for (int suffix = 1; m_anchors.contains(id); ++suffix)
-            id = base + u'-' + QString::number(suffix);
-        m_anchors.insert(id);
+        const QString id = headingAnchor(title, m_anchors);
         const int level = cmark_node_get_heading_level(node);
         m_headings.append(QVariantMap{{QStringLiteral("title"), title}, {QStringLiteral("id"), id},
                                       {QStringLiteral("level"), level}});
@@ -352,6 +364,47 @@ Syntax parse(QStringView source)
 QString renderBlock(cmark_node *node, const QUrl &document, const QUrl &root, bool dark)
 {
     return Renderer(document, root, dark).page(node, false).html;
+}
+
+SearchDocument searchDocument(const QString &source)
+{
+    auto syntax = parse(source);
+    SearchDocument result;
+    QSet<QString> anchors;
+    Section section;
+    const auto append = [&section](const QString &text) {
+        const QString content = text.simplified();
+        if (content.isEmpty())
+            return;
+        if (!section.text.isEmpty())
+            section.text += u' ';
+        section.text += content;
+    };
+    const auto visit = [&](auto &&self, cmark_node *node) -> void {
+        const auto type = cmark_node_get_type(node);
+        if (type == CMARK_NODE_HEADING) {
+            if (!section.text.isEmpty() || !section.heading.isEmpty())
+                result.sections.append(std::move(section));
+            const QString title = plainText(node).simplified();
+            if (result.title.isEmpty())
+                result.title = title;
+            section = {title, headingAnchor(title, anchors), {}};
+        } else if (type == CMARK_NODE_PARAGRAPH || type == CMARK_NODE_CODE_BLOCK) {
+            append(plainText(node));
+        } else if (QByteArrayView(cmark_node_get_type_string(node)) == "table") {
+            for (auto *row = cmark_node_first_child(node); row; row = cmark_node_next(row)) {
+                for (auto *cell = cmark_node_first_child(row); cell; cell = cmark_node_next(cell))
+                    append(plainText(cell));
+            }
+        } else if (type != CMARK_NODE_HTML_BLOCK) {
+            for (auto *child = cmark_node_first_child(node); child; child = cmark_node_next(child))
+                self(self, child);
+        }
+    };
+    visit(visit, syntax.root.get());
+    if (!section.text.isEmpty() || !section.heading.isEmpty())
+        result.sections.append(std::move(section));
+    return result;
 }
 
 Page render(const QString &source, const QUrl &document, const QUrl &root, bool dark)

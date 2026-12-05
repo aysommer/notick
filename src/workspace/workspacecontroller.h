@@ -25,6 +25,7 @@ class WorkspaceController : public QObject
     Q_PROPERTY(ProjectTree *tree READ tree CONSTANT)
     Q_PROPERTY(bool workspaceVisible READ workspaceVisible NOTIFY workspaceChanged)
     Q_PROPERTY(QUrl projectFolder READ projectFolder NOTIFY workspaceChanged)
+    Q_PROPERTY(QString projectId READ projectId NOTIFY workspaceChanged)
     Q_PROPERTY(QString projectName READ projectName NOTIFY workspaceChanged)
     Q_PROPERTY(bool projectAvailable READ projectAvailable NOTIFY projectAvailableChanged)
     Q_PROPERTY(QString documentPath READ documentPath NOTIFY documentChanged)
@@ -58,6 +59,7 @@ public:
     bool workspaceVisible() const;
     QUrl projectFolder() const;
     QString projectName() const;
+    QString projectId() const { return m_activeId; }
     bool projectAvailable() const;
     QString documentPath() const;
     QUrl documentUrl() const;
@@ -176,6 +178,7 @@ public:
 
 signals:
     void projectsChanged();
+    void searchFilesChanged();
     void workspaceChanged();
     void projectAvailableChanged();
     void documentChanged();

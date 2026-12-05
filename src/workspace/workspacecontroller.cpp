@@ -384,6 +384,7 @@ void WorkspaceController::refresh()
     }
     if (!m_visible)
         emit projectsChanged();
+    emit searchFilesChanged();
 }
 
 void WorkspaceController::clearError()

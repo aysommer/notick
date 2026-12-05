@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 
 project(notick LANGUAGES C CXX)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Quick QuickControls2 QuickDialogs2)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Quick QuickControls2 QuickDialogs2 Sql)
 qt_standard_project_setup(REQUIRES 6.8)
 
 include(FetchContent)
@@ -44,7 +44,7 @@ add_markdown_parser()
 
 qt_add_executable(notick WIN32 src/main.cpp)
 target_compile_features(notick PRIVATE cxx_std_20)
-target_include_directories(notick PRIVATE src/workspace src/editor)
+target_include_directories(notick PRIVATE src/workspace src/editor src/search)
 set_target_properties(notick PROPERTIES CXX_EXTENSIONS OFF)
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -52,6 +52,12 @@ set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(notick
     URI Notick
     SOURCES
+        src/search/embedding.cpp
+        src/search/embedding.h
+        src/search/searchworker.cpp
+        src/search/searchworker.h
+        src/search/searchcontroller.cpp
+        src/search/searchcontroller.h
         src/editor/documentfile.cpp
         src/editor/documentfile.h
         src/editor/markdown.cpp
@@ -79,6 +85,7 @@ qt_add_qml_module(notick
         qml/ProjectsPage.qml
         qml/ProjectTreePane.qml
         qml/ReadEditor.qml
+        qml/SearchDialog.qml
         qml/SourceEditor.qml
         qml/Theme.qml
         qml/TreeRow.qml
@@ -99,3 +106,6 @@ target_link_libraries(notick PRIVATE
     Qt6::QuickControls2
     Qt6::QuickDialogs2
 )
+
+include(cmake/SearchDependencies.cmake)
+add_search_dependencies()

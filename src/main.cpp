@@ -1,8 +1,11 @@
+#include "searchworker.h"
+
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 
 #include <cstdlib>
+#include <cstring>
 
 /**
  * Sets the application identity before loading the desktop window.
@@ -10,6 +13,12 @@
  */
 int main(int argc, char *argv[])
 {
+    if (argc == 5 && std::strcmp(argv[1], "--search-worker") == 0) {
+        QCoreApplication app(argc, argv);
+        const auto arguments = app.arguments();
+        return runSearchWorker(arguments[2], arguments[3], arguments[4]);
+    }
+
     QGuiApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QStringLiteral("aysommer"));
     QCoreApplication::setApplicationName(QStringLiteral("notick"));

@@ -20,6 +20,7 @@ ApplicationWindow {
         workspace: workspaceController
         dialogs: workspaceDialogs
         page: workspacePage
+        onSearchRequested: searchDialog.open()
     }
 
     onClosing: event => {
@@ -41,11 +42,35 @@ ApplicationWindow {
         workspace: workspaceController
     }
 
+    SearchController {
+        id: searchController
+    }
+
+    SearchDialog {
+        id: searchDialog
+
+        workspace: workspaceController
+        search: searchController
+    }
+
+    Shortcut {
+        sequence: "Ctrl+K"
+        enabled: workspaceController.workspaceVisible && workspaceController.projectId.length > 0
+        onActivated: searchDialog.open()
+    }
+
     WorkspaceController {
         id: workspaceController
 
         Component.onCompleted: start()
         onCloseApproved: window.close()
+        onSearchFilesChanged: searchController.refresh()
+        onWorkspaceChanged: {
+            if (searchDialog.visible)
+                searchDialog.close()
+            searchController.setProject(workspaceVisible ? projectId : "",
+                                        workspaceVisible ? projectFolder : "")
+        }
     }
 
     ColumnLayout {

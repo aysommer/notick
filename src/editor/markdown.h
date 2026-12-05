@@ -22,6 +22,27 @@ struct Page
 Page render(const QString &source, const QUrl &document, const QUrl &root, bool dark);
 
 /**
+ * A saved note section with the same anchor used by Read mode.
+ */
+struct Section
+{
+    QString heading;
+    QString anchor;
+    QString text;
+};
+
+struct SearchDocument
+{
+    QString title;
+    QList<Section> sections;
+};
+
+/**
+ * Extracts plain text, headings and anchors from saved Markdown.
+ */
+SearchDocument searchDocument(const QString &source);
+
+/**
  * Parses a supported hyperlink without interpreting it as an executable URL.
  */
 QUrl linkUrl(const QString &target);

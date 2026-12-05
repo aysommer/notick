@@ -6,13 +6,28 @@ links, **Visual** to edit individual blocks, and **Source** to edit the
 Markdown directly. **Ctrl+S** saves the shared draft.
 Projects and view positions are saved locally.
 
+## Search a project
+
+Open a folder and use **Search project** or **Ctrl+K**. The first index is
+built in the background. Search runs locally on saved notes, and exact
+identifiers rank ahead of matches found by meaning.
+
+**Index options** can rebuild or clear the index and import a project
+dictionary. The dictionary is a JSON object with terms mapped to arrays of
+synonyms or expanded forms, for example `{"KB": ["knowledge base"]}`.
+
 ## Build from source on Windows 11 x64
 
 Install CMake 3.22 or later, Ninja, and a Qt 6.8 or later desktop kit with
 Qt Quick. Use the compiler that matches the Qt kit you selected.
 
 The first configure downloads the pinned [cmark-gfm 0.29.0.gfm.13](https://github.com/github/cmark-gfm/tree/587a12bb54d95ac37241377e6ddc93ea0e45439b)
-source archive. For an offline build, pass
+source archive. It also downloads SentencePiece, ONNX Runtime, and the pinned
+multilingual E5 model and tokenizer. The build puts the model and runtime in
+`search-model` next to the executable. Search does not download assets at runtime.
+On Windows, ONNX Runtime uses the [Microsoft Visual C++ x64 Redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
+
+To reuse an extracted parser source when building offline, pass
 `-DFETCHCONTENT_SOURCE_DIR_CMARK_GFM=C:\path\to\cmark-gfm` when configuring,
 using an extracted copy of that revision.
 

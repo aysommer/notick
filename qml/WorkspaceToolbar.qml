@@ -11,6 +11,7 @@ ToolBar {
     required property WorkspaceController workspace
     required property WorkspaceDialogs dialogs
     required property WorkspacePage page
+    signal searchRequested()
 
     padding: 6
     leftPadding: Theme.inset
@@ -88,6 +89,14 @@ ToolBar {
                 running: toolbar.workspace.busy
                 Layout.preferredWidth: 24
                 Layout.preferredHeight: 24
+            }
+
+            ToolButton {
+                text: qsTr("Search project")
+                visible: toolbar.workspace.workspaceVisible && toolbar.workspace.projectId.length > 0
+                ToolTip.text: qsTr("Search project (Ctrl+K)")
+                ToolTip.visible: hovered
+                onClicked: toolbar.searchRequested()
             }
 
             ToolButton {

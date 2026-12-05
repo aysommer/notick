@@ -1,0 +1,198 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Dialogs
+import QtQuick.Layouts
+
+/*
+ * Searches saved notes in the current project and opens the selected section.
+ */
+Dialog {
+    id: dialog
+
+    required property WorkspaceController workspace
+    required property SearchController search
+
+    function openResult(index: int): void {
+        const result = search.results[index]
+        if (result && !workspace.busy) {
+            close()
+            workspace.openEntryFile(result.path, result.anchor)
+        }
+    }
+
+    parent: Overlay.overlay
+    anchors.centerIn: parent
+    width: Math.min(720, parent ? parent.width - 32 : 720)
+    height: Math.min(620, parent ? parent.height - 32 : 620)
+    title: qsTr("Search project")
+    modal: true
+    closePolicy: Popup.CloseOnEscape
+    onOpened: {
+        query.forceActiveFocus()
+        query.selectAll()
+    }
+    onClosed: {
+        query.text = ""
+        search.setQuery("")
+    }
+
+    contentItem: ColumnLayout {
+        spacing: Theme.spacing
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            TextField {
+                id: query
+
+                Layout.fillWidth: true
+                maximumLength: 2048
+                placeholderText: qsTr("Search notes")
+                Accessible.name: placeholderText
+                onTextChanged: {
+                    dialog.search.setQuery(text)
+                    results.currentIndex = 0
+                }
+                onAccepted: dialog.openResult(results.currentIndex)
+                Keys.onDownPressed: results.incrementCurrentIndex()
+                Keys.onUpPressed: results.decrementCurrentIndex()
+            }
+
+            ToolButton {
+                id: optionsButton
+
+                text: qsTr("Index options")
+                onClicked: options.popup(optionsButton, 0, optionsButton.height)
+
+                Menu {
+                    id: options
+
+                    MenuItem {
+                        text: qsTr("Rebuild index")
+                        onTriggered: dialog.search.rebuild()
+                    }
+
+                    MenuItem {
+                        text: qsTr("Clear index…")
+                        onTriggered: confirmClear.ask(qsTr("Clear search index"),
+                            qsTr("Remove the saved index for this project? You can rebuild it from your notes."),
+                            () => dialog.search.clear())
+                    }
+
+                    MenuItem {
+                        text: qsTr("Import dictionary…")
+                        onTriggered: dictionary.open()
+                    }
+                }
+            }
+        }
+
+        Label {
+            Layout.fillWidth: true
+            visible: dialog.search.error.length > 0
+            text: dialog.search.error
+            wrapMode: Text.WordWrap
+            Accessible.role: Accessible.AlertMessage
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            Label {
+                Layout.fillWidth: true
+                color: Theme.secondaryTextColor
+                wrapMode: Text.WordWrap
+                text: dialog.search.indexing ? dialog.search.status
+                    : dialog.search.searching ? qsTr("Searching…")
+                    : dialog.search.error ? "" : dialog.search.status
+            }
+
+            Button {
+                visible: dialog.search.error.length > 0
+                text: qsTr("Retry")
+                onClicked: dialog.search.retry()
+            }
+        }
+
+        Label {
+            Layout.fillWidth: true
+            visible: query.text.trim().length > 0 && results.count === 0
+                     && !dialog.search.indexing && !dialog.search.searching && !dialog.search.error
+            text: qsTr("No results.")
+            color: Theme.secondaryTextColor
+        }
+
+        ListView {
+            id: results
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            model: dialog.search.results
+            spacing: 4
+            reuseItems: true
+            Accessible.name: qsTr("Search results")
+            ScrollBar.vertical: ScrollBar {}
+
+            delegate: ItemDelegate {
+                id: row
+
+                required property int index
+                required property var modelData
+
+                width: ListView.view.width - 12
+                highlighted: ListView.isCurrentItem
+                Accessible.name: modelData.title
+                onClicked: dialog.openResult(index)
+
+                contentItem: ColumnLayout {
+                    spacing: 3
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: row.modelData.title
+                        textFormat: Text.PlainText
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        visible: text.length > 0
+                        text: [row.modelData.folder === "." ? "" : row.modelData.folder,
+                               row.modelData.heading].filter(part => part.length > 0).join(" / ")
+                        textFormat: Text.PlainText
+                        color: Theme.secondaryTextColor
+                        elide: Text.ElideMiddle
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: row.modelData.snippet
+                        textFormat: Text.RichText
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 3
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+        }
+    }
+
+    ConfirmationDialog {
+        id: confirmClear
+
+        parent: Overlay.overlay
+    }
+
+    FileDialog {
+        id: dictionary
+
+        parentWindow: dialog.parent ? dialog.parent.Window.window : null
+        title: qsTr("Import a search dictionary")
+        nameFilters: [qsTr("JSON files (*.json)")]
+        onAccepted: dialog.search.importDictionary(selectedFile)
+    }
+}
