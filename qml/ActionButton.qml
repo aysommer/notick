@@ -8,19 +8,40 @@ ToolButton {
     id: control
 
     property bool prominent: false
+    property string symbol: ""
+    readonly property color foreground: prominent && enabled ? Theme.accentText
+        : enabled ? Theme.textColor : Theme.secondaryTextColor
 
-    implicitHeight: 34
-    leftPadding: 11
-    rightPadding: 11
+    implicitHeight: Math.max(36, implicitContentHeight + topPadding + bottomPadding)
+    leftPadding: 12
+    rightPadding: 12
+    topPadding: 7
+    bottomPadding: 7
     hoverEnabled: true
 
-    contentItem: Label {
-        text: control.text
-        font: control.font
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        color: control.prominent && control.enabled ? Theme.accentText
-            : control.enabled ? Theme.textColor : Theme.secondaryTextColor
+    contentItem: Item {
+        implicitWidth: captionRow.implicitWidth
+        implicitHeight: captionRow.implicitHeight
+
+        Row {
+            id: captionRow
+            anchors.centerIn: parent
+            spacing: 7
+
+            ToolbarIcon {
+                visible: control.symbol.length > 0
+                symbol: control.symbol
+                ink: control.foreground
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Label {
+                text: control.text
+                font: control.font
+                color: control.foreground
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
     }
 
     background: Rectangle {

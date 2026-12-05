@@ -96,6 +96,7 @@ qt_add_qml_module(notick
         qml/SearchDialog.qml
         qml/SourceEditor.qml
         qml/Theme.qml
+        qml/ToolbarIcon.qml
         qml/TreeRow.qml
         qml/VisualBlockDialog.qml
         qml/VisualBlockMenu.qml

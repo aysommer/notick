@@ -159,6 +159,7 @@ ToolBar {
 
         RowLayout {
             Layout.fillWidth: true
+            spacing: 5
             visible: toolbar.workspace.workspaceVisible && toolbar.workspace.editable
 
             ButtonGroup {
@@ -167,6 +168,7 @@ ToolBar {
 
             ActionButton {
                 text: qsTr("Read")
+                symbol: "read"
                 checkable: true
                 checked: toolbar.page.mode === "read"
                 ButtonGroup.group: modes
@@ -175,6 +177,7 @@ ToolBar {
 
             ActionButton {
                 text: qsTr("Visual")
+                symbol: "visual"
                 checkable: true
                 checked: toolbar.page.mode === "visual"
                 ButtonGroup.group: modes
@@ -183,6 +186,7 @@ ToolBar {
 
             ActionButton {
                 text: qsTr("Source")
+                symbol: "source"
                 checkable: true
                 checked: toolbar.page.mode === "source"
                 ButtonGroup.group: modes
@@ -199,6 +203,7 @@ ToolBar {
 
             ActionButton {
                 text: qsTr("Outline")
+                symbol: "outline"
                 visible: toolbar.page.mode === "read"
                 enabled: toolbar.page.hasOutline
                 checkable: true
@@ -208,6 +213,7 @@ ToolBar {
 
             ActionButton {
                 text: qsTr("Save")
+                symbol: "save"
                 prominent: true
                 enabled: toolbar.workspace.dirty && !toolbar.workspace.busy
                 onClicked: toolbar.workspace.saveDocument()
@@ -215,6 +221,7 @@ ToolBar {
 
             ActionButton {
                 text: qsTr("Close file")
+                symbol: "close"
                 enabled: !toolbar.workspace.busy
                 onClicked: {
                     toolbar.page.saveScroll()
