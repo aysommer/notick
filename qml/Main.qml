@@ -40,7 +40,7 @@ ApplicationWindow {
         workspace: workspaceController
         dialogs: workspaceDialogs
         page: workspacePage
-        onSearchRequested: searchDialog.open()
+        onSearchRequested: searchDialog.showSearch()
     }
 
     onClosing: event => {
@@ -75,8 +75,10 @@ ApplicationWindow {
 
     Shortcut {
         sequence: "Ctrl+K"
+        // The modal overlay still blocks window shortcuts during its exit transition.
+        context: searchDialog.closing ? Qt.ApplicationShortcut : Qt.WindowShortcut
         enabled: workspaceController.workspaceVisible && workspaceController.projectId.length > 0
-        onActivated: searchDialog.open()
+        onActivated: searchDialog.showSearch()
     }
 
     WorkspaceController {

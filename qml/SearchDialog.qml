@@ -14,6 +14,16 @@ Dialog {
     required property WorkspaceController workspace
     required property SearchController search
 
+    property bool closing: false
+    property bool reopenAfterClose: false
+
+    function showSearch(): void {
+        if (closing)
+            reopenAfterClose = true
+        else
+            open()
+    }
+
     function openResult(index: int): void {
         const result = search.results[index]
         if (result && !workspace.busy) {
@@ -29,15 +39,41 @@ Dialog {
     padding: 16
     title: qsTr("Search project")
     modal: true
+    focus: true
     background: DialogSurface {}
     closePolicy: Popup.CloseOnEscape
-    onOpened: {
-        query.forceActiveFocus()
-        query.selectAll()
+    enter: Transition {
+        NumberAnimation {
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Theme.transitionDuration
+            easing.type: Easing.OutCubic
+        }
     }
+
+    exit: Transition {
+        NumberAnimation {
+            property: "opacity"
+            to: 0
+            duration: Theme.transitionDuration
+            easing.type: Easing.InCubic
+        }
+    }
+
+    onAboutToShow: {
+        query.clear()
+        query.focus = true
+    }
+    onAboutToHide: closing = true
     onClosed: {
-        query.text = ""
-        search.setQuery("")
+        closing = false
+        query.clear()
+        if (reopenAfterClose) {
+            reopenAfterClose = false
+            if (workspace.workspaceVisible && workspace.projectId.length > 0)
+                Qt.callLater(dialog.open)
+        }
     }
 
     header: Label {
@@ -59,6 +95,7 @@ Dialog {
                 id: query
 
                 Layout.fillWidth: true
+                focus: true
                 maximumLength: 2048
                 placeholderText: qsTr("Search notes")
                 Accessible.name: placeholderText
@@ -146,6 +183,21 @@ Dialog {
             reuseItems: true
             Accessible.name: qsTr("Search results")
             ScrollBar.vertical: ScrollBar {}
+
+            onCountChanged: {
+                if (count > 0 && dialog.visible && Theme.transitionDuration > 0)
+                    revealResults.restart()
+            }
+
+            NumberAnimation on opacity {
+                id: revealResults
+
+                running: false
+                from: 0.25
+                to: 1
+                duration: Theme.transitionDuration
+                easing.type: Easing.OutCubic
+            }
 
             delegate: ItemDelegate {
                 id: row
