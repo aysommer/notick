@@ -48,6 +48,11 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="%NOTICK_QT_ROOT%" -DNOTICK_BUILD_INSTALLER=ON || exit /b 1
           cmake --build build --parallel 3 || exit /b 1
           cpack --config build\CPackConfig.cmake -C Release -B dist || exit /b 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notick-windows-x64-installer
+          path: dist/notick-*-windows-x64.exe
+          if-no-files-found: error
       - name: Install, check bundled search and uninstall
         shell: pwsh
         run: |
@@ -56,37 +61,39 @@ jobs:
           $install = Start-Process $installer.FullName -ArgumentList "/S /D=$destination" -Wait -PassThru
           if ($install.ExitCode) { throw "Installer exit code: $($install.ExitCode)" }
           $env:NOTICK_INSTALLED_BIN = Join-Path $destination bin
+          $env:NOTICK_SMOKE_PROJECT = Join-Path $env:RUNNER_TEMP 'notick smoke project'
           @'
           import json
           import os
           import subprocess
-          import tempfile
           from pathlib import Path
 
           bin_dir = Path(os.environ["NOTICK_INSTALLED_BIN"])
-          with tempfile.TemporaryDirectory() as temp:
-              root = Path(temp)
-              note = root / "Aircraft.md"
-              note.write_text("# Maintenance\n\n## Brake repair\n\nReplace worn aircraft brake pads. Ticket ABC-123.\n",
-                              encoding="utf-8")
-              requests = [
-                  {"command": "index"},
-                  {"command": "query", "id": 1, "text": "\u0440\u0435\u043c\u043e\u043d\u0442 \u0442\u043e\u0440\u043c\u043e\u0437\u043e\u0432"},
-                  {"command": "query", "id": 2, "text": "ABC-123"},
-              ]
-              result = subprocess.run(
-                  [bin_dir / "notick.exe", "--search-worker", bin_dir / "search-model", root, root / "profile"],
-                  input="".join(json.dumps(request) + "\n" for request in requests),
-                  capture_output=True, text=True, encoding="utf-8", timeout=60, cwd=root
-              )
-              print(result.stdout)
-              if result.returncode:
-                  raise RuntimeError(f"Search worker exited with {result.returncode}: {result.stderr}")
-              events = [json.loads(line) for line in result.stdout.splitlines()]
-              hits = {event["id"]: event["items"][0] for event in events if event["event"] == "results"}
-              for query_id in (1, 2):
-                  assert hits[query_id]["path"] == "Aircraft.md", hits
-                  assert hits[query_id]["anchor"] == "brake-repair", hits
+          root = Path(os.environ["NOTICK_SMOKE_PROJECT"])
+          root.mkdir()
+          note = root / "Aircraft.md"
+          note.write_text("# Maintenance\n\n## Brake repair\n\nReplace worn aircraft brake pads. Ticket ABC-123.\n",
+                          encoding="utf-8")
+          (root / "Flights.md").write_text("# Flight bookings\n\nCompare passenger fares.\n", encoding="utf-8")
+          requests = [
+              {"command": "index"},
+              {"command": "query", "id": 1, "text": "\u0440\u0435\u043c\u043e\u043d\u0442 \u0442\u043e\u0440\u043c\u043e\u0437\u043e\u0432"},
+              {"command": "query", "id": 2, "text": "ABC-123"},
+          ]
+          result = subprocess.run(
+              [bin_dir / "notick.exe", "--search-worker", bin_dir / "search-model", root, root / "profile"],
+              input="".join(json.dumps(request) + "\n" for request in requests),
+              capture_output=True, text=True, encoding="utf-8", timeout=60, cwd=root
+          )
+          print(result.stdout)
+          if result.returncode:
+              raise RuntimeError(f"Search worker exited with {result.returncode}: {result.stderr}")
+          events = [json.loads(line) for line in result.stdout.splitlines()]
+          hits = {event["id"]: event["items"][0] for event in events
+                  if event["event"] == "results" and event["items"]}
+          for query_id in (1, 2):
+              assert hits[query_id]["path"] == "Aircraft.md", hits
+              assert hits[query_id]["anchor"] == "brake-repair", hits
           '@ | python -
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $uninstaller = Get-ChildItem $destination -Filter '*uninstall*.exe' | Select-Object -First 1
@@ -95,8 +102,6 @@ jobs:
           if ($uninstall.ExitCode -or (Test-Path "$destination\bin\notick.exe")) {
             throw "Uninstall did not remove the application"
           }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: notick-windows-x64-installer
-          path: dist/notick-*-windows-x64.exe
-          if-no-files-found: error
+          if (!(Test-Path "$env:NOTICK_SMOKE_PROJECT\Aircraft.md")) {
+            throw 'Uninstall removed the project note'
+          }

@@ -99,7 +99,8 @@ class Index
 {
 public:
     Index(const QString &assets, const QString &root, const QString &data)
-        : model(assets), projectRoot(root), dictionaryFile(QDir(data).filePath(QStringLiteral("dictionary.json")))
+        : model(assets), projectRoot(QDir::fromNativeSeparators(root)),
+          dictionaryFile(QDir(data).filePath(QStringLiteral("dictionary.json")))
     {
         if (!QDir().mkpath(data))
             throw std::runtime_error("The project search data folder could not be created.");
