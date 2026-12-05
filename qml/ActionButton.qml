@@ -10,6 +10,7 @@ ToolButton {
     property bool prominent: false
     property string symbol: ""
     property bool showLabel: true
+    property string caption: text
     readonly property color foreground: prominent && enabled ? Theme.accentText
         : enabled ? Theme.textColor : Theme.secondaryTextColor
 
@@ -37,8 +38,12 @@ ToolButton {
             }
 
             Label {
-                visible: control.showLabel
-                text: control.text
+                visible: opacity > 0
+                opacity: control.showLabel ? 1 : 0
+                text: control.caption
+                Behavior on opacity {
+                    NumberAnimation { duration: Theme.transitionDuration; easing.type: Easing.OutCubic }
+                }
                 font: control.font
                 color: control.foreground
                 anchors.verticalCenter: parent.verticalCenter

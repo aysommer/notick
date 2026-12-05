@@ -7,6 +7,8 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QImageReader>
+#include <QPainter>
+#include <QPainterPath>
 #include <QRegularExpression>
 #include <QSet>
 #include <QVariantMap>
@@ -128,6 +130,47 @@ QString imageMarkup(const QUrl &reference, const QUrl &document, const QUrl &roo
 }
 
 /**
+ * Embeds a themed task marker without relying on the system emoji font.
+ */
+QString taskMarker(bool checked, bool dark)
+{
+    const auto render = [](bool checked, bool dark) {
+        const QColor accent(dark ? "#a2ceff" : "#175593");
+        QImage image(42, 42, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.scale(3, 3);
+        painter.setPen(QPen(accent, 1.25));
+        if (checked)
+            painter.setBrush(accent);
+        painter.drawRoundedRect(QRectF(1, 1, 12, 12), 2.5, 2.5);
+        if (checked) {
+            painter.setPen(QPen(QColor(dark ? "#092441" : "#ffffff"), 1.5,
+                                Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            QPainterPath check;
+            check.moveTo(3.75, 7);
+            check.lineTo(6, 9.25);
+            check.lineTo(10.25, 4.75);
+            painter.drawPath(check);
+        }
+        painter.end();
+
+        QByteArray png;
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+        return QStringLiteral("<img src=\"data:image/png;base64,%1\" width=\"14\" height=\"14\" alt=\"%2\" /> ")
+            .arg(QString::fromLatin1(png.toBase64()), checked ? QStringLiteral("[x]") : QStringLiteral("[ ]"));
+    };
+    static const QString markers[2][2] = {
+        {render(false, false), render(true, false)},
+        {render(false, true), render(true, true)}
+    };
+    return markers[dark][checked];
+}
+
+/**
  * Assigns a stable heading anchor shared by Read and search.
  */
 QString headingAnchor(const QString &title, QSet<QString> &anchors)
@@ -231,8 +274,7 @@ private:
             return html + QStringLiteral("</table>");
         }
         if (kind == "tasklist") {
-            const QString marker = cmark_gfm_extensions_get_tasklist_item_checked(node)
-                ? QStringLiteral("&#9745; ") : QStringLiteral("&#9744; ");
+            const QString marker = taskMarker(cmark_gfm_extensions_get_tasklist_item_checked(node), m_dark);
             auto *first = cmark_node_first_child(node);
             if (first && cmark_node_get_type(first) == CMARK_NODE_PARAGRAPH) {
                 QString html = QStringLiteral("<li>") + marker + children(first);

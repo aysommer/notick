@@ -119,7 +119,7 @@ ToolBar {
                 }
             }
 
-            Label {
+            FadingLabel {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideMiddle
@@ -252,7 +252,7 @@ ToolBar {
                 onClicked: toolbar.page.contentsVisible = checked
             }
 
-            Label {
+            FadingLabel {
                 Layout.fillWidth: true
                 color: Theme.secondaryTextColor
                 elide: Text.ElideRight
@@ -263,6 +263,7 @@ ToolBar {
             ActionButton {
                 text: savedFeedback.running ? qsTr("Saved") : qsTr("Save")
                 showLabel: savedFeedback.running
+                caption: qsTr("Saved")
                 symbol: "save"
                 ToolTip.text: text
                 ToolTip.visible: enabled && hovered
@@ -282,6 +283,17 @@ ToolBar {
                     toolbar.page.saveScroll()
                     toolbar.workspace.closeDocument()
                 }
+            }
+        }
+    }
+
+    component FadingLabel: Label {
+        Behavior on text {
+            enabled: Theme.transitionDuration > 0
+            SequentialAnimation {
+                NumberAnimation { property: "opacity"; to: 0; duration: Theme.transitionDuration / 2 }
+                PropertyAction {}
+                NumberAnimation { property: "opacity"; to: 1; duration: Theme.transitionDuration }
             }
         }
     }

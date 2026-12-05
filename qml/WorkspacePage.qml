@@ -88,20 +88,27 @@ ColumnLayout {
         Layout.fillHeight: true
         spacing: Theme.spacing
 
-        ProjectTreePane {
-            id: projectTree
+        SlidingPanel {
+            id: filesPanel
 
-            Layout.preferredWidth: 270
-            Layout.minimumWidth: 180
-            Layout.fillHeight: true
-            visible: page.treeVisible && page.workspace.projectFolder.toString().length > 0
+            expanded: page.treeVisible && page.workspace.projectFolder.toString().length > 0
+            preferredPanelWidth: 270
+            minimumPanelWidth: 180
 
-            workspace: page.workspace
-            dialogs: page.dialogs
+            ProjectTreePane {
+                id: projectTree
 
-            onOpenDocument: path => {
-                page.saveScroll()
-                page.workspace.openEntryFile(path)
+                anchors.right: parent.right
+                height: parent.height
+                width: Math.max(parent.width, filesPanel.minimumPanelWidth)
+
+                workspace: page.workspace
+                dialogs: page.dialogs
+
+                onOpenDocument: path => {
+                    page.saveScroll()
+                    page.workspace.openEntryFile(path)
+                }
             }
         }
 
@@ -159,58 +166,87 @@ ColumnLayout {
             }
         }
 
-        Panel {
-            Layout.preferredWidth: 180
-            Layout.fillHeight: true
-            visible: page.workspace.editable && page.contentsVisible
-                     && page.mode === "read" && readView.headings.length > 0
-            padding: Theme.spacing
+        SlidingPanel {
+            id: outlinePanel
 
-            ColumnLayout {
-                anchors.fill: parent
-                spacing: Theme.spacing
+            expanded: page.workspace.editable && page.contentsVisible
+                      && page.mode === "read" && page.hasOutline
+            preferredPanelWidth: 180
 
-                Label {
-                    text: qsTr("Outline")
-                    font.weight: Font.DemiBold
-                    Accessible.role: Accessible.Heading
-                }
+            Panel {
+                anchors.left: parent.left
+                height: parent.height
+                width: outlinePanel.preferredPanelWidth
+                padding: Theme.spacing
 
-                ListView {
-                    id: outline
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: Theme.spacing
 
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    model: readView.headings
-                    clip: true
-                    Accessible.name: qsTr("Document outline")
+                    Label {
+                        text: qsTr("Outline")
+                        font.weight: Font.DemiBold
+                        Accessible.role: Accessible.Heading
+                    }
 
-                    ScrollBar.vertical: ScrollBar {}
+                    ListView {
+                        id: outline
 
-                    delegate: ItemDelegate {
-                        id: headingRow
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        model: readView.headings
+                        clip: true
+                        Accessible.name: qsTr("Document outline")
 
-                        required property var modelData
+                        ScrollBar.vertical: ScrollBar {}
 
-                        width: ListView.view.width
-                        leftPadding: 8 + Math.max(0, modelData.level - 1) * 8
-                        text: modelData.title
-                        Accessible.name: modelData.title
-                        background: Rectangle {
-                            radius: Theme.controlRadius
-                            color: headingRow.hovered ? Theme.hoverColor : "transparent"
-                            border.width: headingRow.visualFocus ? 2 : 0
-                            border.color: Theme.accent
+                        delegate: ItemDelegate {
+                            id: headingRow
+
+                            required property var modelData
+
+                            width: ListView.view.width
+                            leftPadding: 8 + Math.max(0, modelData.level - 1) * 8
+                            text: modelData.title
+                            Accessible.name: modelData.title
+                            background: Rectangle {
+                                radius: Theme.controlRadius
+                                color: headingRow.hovered ? Theme.hoverColor : "transparent"
+                                border.width: headingRow.visualFocus ? 2 : 0
+                                border.color: Theme.accent
+                            }
+                            contentItem: Label {
+                                text: headingRow.text
+                                elide: Text.ElideRight
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            onClicked: readView.goToHeading(modelData.id)
                         }
-                        contentItem: Label {
-                            text: headingRow.text
-                            elide: Text.ElideRight
-                            verticalAlignment: Text.AlignVCenter
-                        }
-
-                        onClicked: readView.goToHeading(modelData.id)
                     }
                 }
+            }
+        }
+    }
+
+    component SlidingPanel: Item {
+        required property bool expanded
+        required property real preferredPanelWidth
+        property real minimumPanelWidth: preferredPanelWidth
+        property real reveal: expanded ? 1 : 0
+
+        Layout.fillHeight: true
+        Layout.preferredWidth: preferredPanelWidth * reveal
+        Layout.minimumWidth: minimumPanelWidth * reveal
+        visible: reveal > 0
+        enabled: expanded
+        opacity: reveal
+        clip: true
+
+        Behavior on reveal {
+            NumberAnimation {
+                duration: Theme.transitionDuration * 2
+                easing.type: Easing.OutCubic
             }
         }
     }
