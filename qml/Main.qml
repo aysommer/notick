@@ -19,16 +19,27 @@ ApplicationWindow {
     onClosing: event => {
         if (workspaceController.busy) {
             event.accepted = false
+            return
+        }
+        workspacePage.saveScroll()
+        if (workspaceController.dirty) {
+            event.accepted = false
+            workspaceController.requestClose()
         } else {
-            workspacePage.saveScroll()
             workspaceController.saveSession()
         }
+    }
+
+    DocumentDialogs {
+        anchors.fill: parent
+        workspace: workspaceController
     }
 
     WorkspaceController {
         id: workspaceController
 
         Component.onCompleted: start()
+        onCloseApproved: window.close()
     }
 
     ColumnLayout {

@@ -6,7 +6,6 @@
 #include <QFileInfo>
 #include <QLocale>
 #include <QStandardPaths>
-#include <QStringConverter>
 #include <QUuid>
 #include <QtConcurrentRun>
 #include <algorithm>
@@ -65,42 +64,46 @@ WorkspaceController::WorkspaceController(QObject *parent)
     m_watchFallback.setInterval(5000);
     connect(&m_watchFallback, &QTimer::timeout, this, &WorkspaceController::refresh);
 
-    connect(&m_documentLoad, &QFutureWatcher<Document>::finished, this, [this] {
-        const Document result = m_documentLoad.result();
+    connect(&m_documentLoad, &QFutureWatcher<DocumentFile::Loaded>::finished, this, [this] {
+        const auto result = m_documentLoad.result();
         m_loading = false;
         const bool current = m_loadVersion == m_workspaceVersion;
         const bool manual = m_manualDocumentLoad;
+        const QString anchor = std::exchange(m_requestedAnchor, QString());
         m_requestedDocument.clear();
-        if (current && result.error.isEmpty()) {
+
+        if (current && !manual && dirty()) {
+            setDiskChanged(result.revision != m_original);
+        } else if (current && result.error.isEmpty()) {
             const bool openedDifferentFile = m_document != result.path;
             if (openedDifferentFile)
                 m_documentScroll = 0;
-            if (openedDifferentFile || m_documentText != result.text) {
-                m_document = result.path;
-                m_documentText = result.text;
-                emit documentChanged();
-            }
+            if (openedDifferentFile || result.revision != m_original)
+                setDocumentContent(result);
+            else
+                setDiskChanged(false);
             if (std::exchange(m_restoreDocument, false) || openedDifferentFile)
                 emit documentScrollRestored();
-        } else if (current && manual) {
+            if (!anchor.isEmpty())
+                emit headingRequested(anchor);
+        } else if (current) {
             setError(result.error);
-        } else if (current && !m_document.isEmpty()) {
-            m_restoreDocument = false;
-            m_document.clear();
-            m_documentText.clear();
-            m_documentScroll = 0;
-            setError(result.error);
-            emit documentChanged();
+            if (!manual && !editable()) {
+                clearDocument();
+            } else if (!manual) {
+                setDiskChanged(true);
+            }
         }
 
         if (manual)
             setBusy(false);
         updateWatches(m_directories);
         const QString pending = std::exchange(m_pendingDocument, QString());
+        const QString pendingAnchor = std::exchange(m_pendingAnchor, QString());
         const bool pendingManual = std::exchange(m_pendingManual, false);
         const bool reload = std::exchange(m_reloadPending, false);
         if (!pending.isEmpty())
-            loadEntry(pending, pendingManual);
+            loadEntry(pending, pendingManual, pendingAnchor);
         else if (reload)
             reloadDocument();
     });
@@ -187,7 +190,7 @@ void WorkspaceController::start()
 
 void WorkspaceController::showProjects()
 {
-    if (m_busy)
+    if (m_busy || (dirty() && protectDraft([this] { showProjects(); })))
         return;
     saveSession();
     m_visible = false;
@@ -208,6 +211,8 @@ void WorkspaceController::createProject(const QUrl &folder, const QString &name)
 
 void WorkspaceController::registerFolder(const QUrl &folder, const QString &name, bool create)
 {
+    if (m_busy || (dirty() && protectDraft([this, folder, name, create] { registerFolder(folder, name, create); })))
+        return;
     const QString path = folder.toLocalFile();
     runCommand([path, name, create] { return projectDirectory(path, name, create); },
                [this](const QString &root) {
@@ -230,7 +235,7 @@ void WorkspaceController::registerFolder(const QUrl &folder, const QString &name
 void WorkspaceController::openProject(const QString &id)
 {
     const Project *project = findProject(id);
-    if (!project)
+    if (!project || m_busy || (dirty() && protectDraft([this, id] { openProject(id); })))
         return;
 
     const QString root = project->root;
@@ -246,6 +251,8 @@ void WorkspaceController::openProject(const QString &id)
 
 void WorkspaceController::relinkProject(const QString &id, const QUrl &folder)
 {
+    if (m_busy || (dirty() && protectDraft([this, id, folder] { relinkProject(id, folder); })))
+        return;
     const QString path = folder.toLocalFile();
     runCommand([path] { return projectDirectory(path, {}, false); },
                [this, id](const QString &root) {
@@ -292,6 +299,8 @@ void WorkspaceController::removeProject(const QString &id)
 {
     if (m_busy || !findProject(id))
         return;
+    if (id == m_activeId && dirty() && protectDraft([this, id] { removeProject(id); }))
+        return;
     if (id == m_activeId) {
         resetWorkspace();
         m_visible = false;
@@ -305,41 +314,47 @@ void WorkspaceController::removeProject(const QString &id)
     emit projectsChanged();
 }
 
-void WorkspaceController::openFile(const QUrl &file)
+void WorkspaceController::openFile(const QUrl &file, const QString &anchor)
 {
-    const QString path = file.toLocalFile();
-    if (m_busy)
+    if (m_busy || (dirty() && protectDraft([this, file, anchor] { openFile(file, anchor); })))
         return;
     clearError();
     setBusy(true);
-    auto *watcher = new QFutureWatcher<Document>(this);
-    connect(watcher, &QFutureWatcher<Document>::finished, this, [this, watcher] {
-        const Document result = watcher->result();
+    auto *watcher = new QFutureWatcher<DocumentFile::Loaded>(this);
+    connect(watcher, &QFutureWatcher<DocumentFile::Loaded>::finished, this, [this, watcher, anchor] {
+        const auto result = watcher->result();
         watcher->deleteLater();
         if (result.error.isEmpty()) {
             saveSession();
             resetWorkspace();
-            m_document = result.path;
-            m_documentText = result.text;
+            setDocumentContent(result);
             m_visible = true;
             updateWatches({});
             emit workspaceChanged();
-            emit documentChanged();
             emit documentScrollRestored();
+            if (!anchor.isEmpty())
+                emit headingRequested(anchor);
         } else {
             setError(result.error);
         }
         setBusy(false);
     });
-    watcher->setFuture(QtConcurrent::run([path] { return readDocument({}, path); }));
+    const QString path = file.toLocalFile();
+    watcher->setFuture(QtConcurrent::run([path] { return DocumentFile::load({}, path, true); }));
 }
 
-void WorkspaceController::openEntryFile(const QString &path)
+void WorkspaceController::openEntryFile(const QString &path, const QString &anchor)
 {
     if (m_busy || m_activeId.isEmpty() || !markdownPath(path))
         return;
-    if (path != m_document)
-        loadEntry(path, true);
+    if (path == m_document) {
+        if (!anchor.isEmpty())
+            emit headingRequested(anchor);
+        return;
+    }
+    if (dirty() && protectDraft([this, path, anchor] { openEntryFile(path, anchor); }))
+        return;
+    loadEntry(path, true, anchor);
 }
 
 void WorkspaceController::storeScroll(qreal treePosition, qreal documentPosition)
@@ -414,7 +429,10 @@ void WorkspaceController::moveEntry(const QString &path, const QUrl &folder)
 void WorkspaceController::relocateEntry(const QString &path, const QString &parent, const QString &name)
 {
     const QString root = projectFolder().toLocalFile();
-    if (root.isEmpty())
+    if (root.isEmpty() || m_busy)
+        return;
+    if (dirty() && rebasePath(m_document, path, {}).isEmpty()
+        && protectDraft([this, path, parent, name] { relocateEntry(path, parent, name); }))
         return;
     runCommand([root, path, parent, name] { return relocate(root, path, parent, name); },
                [this, path, parent](const QString &destination) {
@@ -442,7 +460,10 @@ void WorkspaceController::relocateEntry(const QString &path, const QString &pare
 void WorkspaceController::deleteEntry(const QString &path, bool permanent)
 {
     const QString root = projectFolder().toLocalFile();
-    if (root.isEmpty())
+    if (root.isEmpty() || m_busy)
+        return;
+    if (dirty() && rebasePath(m_document, path, {}).isEmpty()
+        && protectDraft([this, path, permanent] { deleteEntry(path, permanent); }))
         return;
     runCommand([root, path, permanent] { return removeEntry(root, path, permanent); },
                [this, path](const QString &) {
@@ -452,41 +473,12 @@ void WorkspaceController::deleteEntry(const QString &path, bool permanent)
         QStringList expanded = m_tree.expandedPaths();
         expanded.removeIf([&path](const QString &item) { return rebasePath(item, path, {}).isEmpty(); });
         m_tree.setExpandedPaths(expanded);
-        if (!m_document.isEmpty() && rebasePath(m_document, path, {}).isEmpty()) {
-            m_document.clear();
-            m_documentText.clear();
-            m_documentScroll = 0;
-            emit documentChanged();
-        }
+        if (!m_document.isEmpty() && rebasePath(m_document, path, {}).isEmpty())
+            clearDocument();
         saveSession();
         runScan();
         updateWatches(m_directories);
     });
-}
-
-WorkspaceController::Document WorkspaceController::readDocument(const QString &root, const QString &path)
-{
-    const auto error = [](const QString &message) -> Document { return {{}, {}, message}; };
-    if (path.isEmpty() || !markdownPath(path))
-        return error(tr("Choose a Markdown file with the .md or .markdown extension."));
-
-    const QString absolute = root.isEmpty() ? QFileInfo(path).canonicalFilePath() : resolve(root, path);
-    if (absolute.isEmpty() || !QFileInfo(absolute).isFile())
-        return error(tr("The Markdown file is unavailable."));
-
-    QFile file(absolute);
-    if (!file.open(QIODevice::ReadOnly))
-        return error(tr("Could not open the Markdown file. Check read access."));
-
-    const QByteArray bytes = file.readAll();
-    if (file.error() != QFileDevice::NoError)
-        return error(tr("Could not read the Markdown file."));
-
-    QStringDecoder decoder(QStringDecoder::Utf8, QStringConverter::Flag::Stateless);
-    const QString text = decoder(bytes);
-    if (decoder.hasError())
-        return error(tr("The Markdown file is not valid UTF-8."));
-    return {root.isEmpty() ? absolute : path, text, {}};
 }
 
 QString WorkspaceController::rebasePath(const QString &path, const QString &from, const QString &to)
@@ -581,10 +573,11 @@ void WorkspaceController::resetWorkspace()
     ++m_workspaceVersion;
     m_activeId.clear();
     m_available = false;
-    m_document.clear();
-    m_documentText.clear();
+    clearDocument();
     m_requestedDocument.clear();
+    m_requestedAnchor.clear();
     m_pendingDocument.clear();
+    m_pendingAnchor.clear();
     m_treeScroll = 0;
     m_documentScroll = 0;
     m_restoreTree = false;
@@ -612,7 +605,7 @@ void WorkspaceController::setError(const QString &error)
     }
 }
 
-void WorkspaceController::loadEntry(const QString &path, bool manual)
+void WorkspaceController::loadEntry(const QString &path, bool manual, const QString &anchor)
 {
     if (manual) {
         clearError();
@@ -621,6 +614,7 @@ void WorkspaceController::loadEntry(const QString &path, bool manual)
     if (m_loading) {
         if (manual || !m_pendingManual || m_pendingDocument.isEmpty()) {
             m_pendingDocument = path;
+            m_pendingAnchor = anchor;
             m_pendingManual = manual;
         }
         return;
@@ -630,7 +624,8 @@ void WorkspaceController::loadEntry(const QString &path, bool manual)
     m_loading = true;
     m_manualDocumentLoad = manual;
     m_requestedDocument = path;
-    m_documentLoad.setFuture(QtConcurrent::run([root, path] { return readDocument(root, path); }));
+    m_requestedAnchor = anchor;
+    m_documentLoad.setFuture(QtConcurrent::run([root, path] { return DocumentFile::load(root, path); }));
 }
 
 void WorkspaceController::reloadDocument()

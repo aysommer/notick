@@ -1,8 +1,9 @@
 # notick
 
 notick is a desktop workspace for Markdown projects. Open a folder to browse
-its Markdown files, or open a single file to preview it. Projects and view
-positions are saved locally.
+its Markdown files, or open a single file. Use **Read** to follow headings and
+links, and **Source** to edit the Markdown. **Ctrl+S** saves the draft.
+Projects and view positions are saved locally.
 
 ## Build from source on Windows 11 x64
 
@@ -12,6 +13,11 @@ Install the following tools:
   Windows SDK.
 - Qt 6.8 or later for **MSVC 2022 64-bit**, including Qt Quick.
 - CMake 3.22 or later and Ninja.
+
+The first configure downloads the pinned [cmark-gfm 0.29.0.gfm.13](https://github.com/github/cmark-gfm/tree/587a12bb54d95ac37241377e6ddc93ea0e45439b)
+source archive. For an offline build, pass
+`-DFETCHCONTENT_SOURCE_DIR_CMARK_GFM=C:\path\to\cmark-gfm` when configuring,
+using an extracted copy of that revision.
 
 Open an **x64 Native Tools Command Prompt for VS 2022** in the repository.
 Set `QT_ROOT` to the Qt kit you installed, then configure, build, and run:
