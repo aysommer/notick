@@ -1,0 +1,89 @@
+name: Windows installer
+
+on:
+  push:
+    branches: [stage-7-installer]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packaging dependencies
+        shell: pwsh
+        run: |
+          python -m pip install aqtinstall==3.3.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O "$env:RUNNER_TEMP\Qt"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $nsis = Join-Path ${env:ProgramFiles(x86)} NSIS
+          if (!(Test-Path "$nsis\makensis.exe")) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          Add-Content $env:GITHUB_PATH $nsis
+          Add-Content $env:GITHUB_ENV "NOTICK_QT_ROOT=$env:RUNNER_TEMP\Qt\6.8.3\msvc2022_64"
+      - name: Configure, build and package
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="%NOTICK_QT_ROOT%" -DNOTICK_BUILD_INSTALLER=ON || exit /b 1
+          cmake --build build --parallel 3 || exit /b 1
+          cpack --config build\CPackConfig.cmake -C Release -B dist || exit /b 1
+      - name: Install, check bundled search and uninstall
+        shell: pwsh
+        run: |
+          $installer = Get-Item dist\notick-*-windows-x64.exe
+          $destination = Join-Path $env:RUNNER_TEMP 'notick installed'
+          $install = Start-Process $installer.FullName -ArgumentList "/S /D=$destination" -Wait -PassThru
+          if ($install.ExitCode) { throw "Installer exit code: $($install.ExitCode)" }
+          $env:NOTICK_INSTALLED_BIN = Join-Path $destination bin
+          @'
+          import json
+          import os
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          bin_dir = Path(os.environ["NOTICK_INSTALLED_BIN"])
+          with tempfile.TemporaryDirectory() as temp:
+              root = Path(temp)
+              note = root / "Aircraft.md"
+              note.write_text("# Maintenance\n\n## Brake repair\n\nReplace worn aircraft brake pads. Ticket ABC-123.\n",
+                              encoding="utf-8")
+              requests = [
+                  {"command": "index"},
+                  {"command": "query", "id": 1, "text": "\u0440\u0435\u043c\u043e\u043d\u0442 \u0442\u043e\u0440\u043c\u043e\u0437\u043e\u0432"},
+                  {"command": "query", "id": 2, "text": "ABC-123"},
+              ]
+              result = subprocess.run(
+                  [bin_dir / "notick.exe", "--search-worker", bin_dir / "search-model", root, root / "profile"],
+                  input="".join(json.dumps(request) + "\n" for request in requests),
+                  capture_output=True, text=True, encoding="utf-8", timeout=60, cwd=root
+              )
+              print(result.stdout)
+              if result.returncode:
+                  raise RuntimeError(f"Search worker exited with {result.returncode}: {result.stderr}")
+              events = [json.loads(line) for line in result.stdout.splitlines()]
+              hits = {event["id"]: event["items"][0] for event in events if event["event"] == "results"}
+              for query_id in (1, 2):
+                  assert hits[query_id]["path"] == "Aircraft.md", hits
+                  assert hits[query_id]["anchor"] == "brake-repair", hits
+          '@ | python -
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $uninstaller = Get-ChildItem $destination -Filter '*uninstall*.exe' | Select-Object -First 1
+          if (!$uninstaller) { throw 'Uninstaller is missing' }
+          $uninstall = Start-Process $uninstaller.FullName -ArgumentList "/S _?=$destination" -Wait -PassThru
+          if ($uninstall.ExitCode -or (Test-Path "$destination\bin\notick.exe")) {
+            throw "Uninstall did not remove the application"
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notick-windows-x64-installer
+          path: dist/notick-*-windows-x64.exe
+          if-no-files-found: error
