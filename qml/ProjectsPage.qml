@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 /*
- * Lists registered projects and exposes the file and folder entry points.
+ * Lists registered projects and their available actions.
  */
 ColumnLayout {
     id: page
@@ -15,63 +15,13 @@ ColumnLayout {
 
     spacing: Theme.spacing
 
-    RowLayout {
+    Label {
+        text: qsTr("Projects")
+        color: Theme.textColor
+        font.pixelSize: 28
+        font.weight: Font.DemiBold
+        Accessible.role: Accessible.Heading
         Layout.fillWidth: true
-
-        Label {
-            text: qsTr("Projects")
-            color: Theme.textColor
-            font.pixelSize: 28
-            font.weight: Font.DemiBold
-            Accessible.role: Accessible.Heading
-            Layout.fillWidth: true
-        }
-
-        BusyIndicator {
-            visible: running
-            running: page.workspace.busy
-            Layout.preferredWidth: 24
-            Layout.preferredHeight: 24
-        }
-
-        ToolButton {
-            id: settingsButton
-
-            text: qsTr("Settings")
-            onClicked: settingsMenu.open()
-
-            Menu {
-                id: settingsMenu
-
-                y: settingsButton.height
-
-                MenuItem {
-                    text: qsTr("Reopen last project on startup")
-                    checkable: true
-                    checked: page.workspace.restoreLastProject
-                    onTriggered: page.workspace.restoreLastProject = checked
-                }
-            }
-        }
-    }
-
-    RowLayout {
-        enabled: !page.workspace.busy
-
-        Button {
-            text: qsTr("Open folder")
-            onClicked: page.dialogs.pickProjectFolder()
-        }
-
-        Button {
-            text: qsTr("Create project")
-            onClicked: page.dialogs.pickNewProjectFolder()
-        }
-
-        Button {
-            text: qsTr("Open file")
-            onClicked: page.dialogs.pickFile()
-        }
     }
 
     Panel {

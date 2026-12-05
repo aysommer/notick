@@ -2,7 +2,8 @@
 
 notick is a desktop workspace for Markdown projects. Open a folder to browse
 its Markdown files, or open a single file. Use **Read** to follow headings and
-links, and **Source** to edit the Markdown. **Ctrl+S** saves the draft.
+links, **Visual** to edit individual blocks, and **Source** to edit the
+Markdown directly. **Ctrl+S** saves the shared draft.
 Projects and view positions are saved locally.
 
 ## Build from source on Windows 11 x64

@@ -1,4 +1,5 @@
 #include "markdownpreview.h"
+#include "visualmarkdown.h"
 
 #include <QTextBlock>
 #include <QTextDocument>
@@ -13,7 +14,9 @@ MarkdownPreview::MarkdownPreview(QObject *parent) : QObject(parent)
         m_busy = false;
         if (m_rendering == m_revision) {
             m_page = m_worker.result();
+            m_published = m_rendering;
             emit pageChanged();
+            emit currentChanged();
         } else if (!m_timer.isActive()) {
             startRender();
         }
@@ -22,10 +25,14 @@ MarkdownPreview::MarkdownPreview(QObject *parent) : QObject(parent)
 
 QString MarkdownPreview::html() const { return m_page.html; }
 QVariantList MarkdownPreview::headings() const { return m_page.headings; }
+QVariantList MarkdownPreview::blocks() const { return m_page.blocks; }
+bool MarkdownPreview::current() const { return m_revision == m_published; }
 
-void MarkdownPreview::update(const QString &source, const QUrl &document, const QUrl &root, bool dark)
+void MarkdownPreview::update(const QString &source, const QUrl &document, const QUrl &root, bool dark,
+                             bool visual)
 {
-    if (source == m_source && document == m_document && root == m_root && dark == m_dark)
+    if (source == m_source && document == m_document && root == m_root && dark == m_dark
+        && visual == m_visual)
         return;
 
     if (m_document != document || m_root != root) {
@@ -36,8 +43,20 @@ void MarkdownPreview::update(const QString &source, const QUrl &document, const 
     m_document = document;
     m_root = root;
     m_dark = dark;
+    m_visual = visual;
     ++m_revision;
+    emit currentChanged();
     m_timer.start();
+}
+
+QVariantMap MarkdownPreview::blockDefaults(const QString &kind) const
+{
+    return VisualMarkdown::defaults(kind);
+}
+
+QString MarkdownPreview::blockSource(const QString &kind, const QVariantMap &fields) const
+{
+    return VisualMarkdown::serialize(kind, fields);
 }
 
 int MarkdownPreview::headingPosition(QQuickTextDocument *document, const QString &anchor) const
@@ -61,7 +80,10 @@ void MarkdownPreview::startRender()
         return;
     m_busy = true;
     m_rendering = m_revision;
-    m_worker.setFuture(QtConcurrent::run([source = m_source, document = m_document, root = m_root, dark = m_dark] {
+    m_worker.setFuture(QtConcurrent::run([source = m_source, document = m_document, root = m_root,
+                                         dark = m_dark, visual = m_visual] {
+        if (visual)
+            return Markdown::Page{{}, {}, VisualMarkdown::blocks(source, document, root, dark)};
         return Markdown::render(source, document, root, dark);
     }));
 }

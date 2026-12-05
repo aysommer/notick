@@ -33,6 +33,8 @@ class WorkspaceController : public QObject
     Q_PROPERTY(QString documentText READ documentText NOTIFY draftChanged)
     Q_PROPERTY(bool editable READ editable NOTIFY draftChanged)
     Q_PROPERTY(bool dirty READ dirty NOTIFY draftChanged)
+    Q_PROPERTY(bool canUndoVisual READ canUndoVisual NOTIFY draftChanged)
+    Q_PROPERTY(bool canRedoVisual READ canRedoVisual NOTIFY draftChanged)
     Q_PROPERTY(bool diskChanged READ diskChanged NOTIFY diskChangedChanged)
     Q_PROPERTY(QString conflictMessage READ conflictMessage NOTIFY conflictChanged)
     Q_PROPERTY(bool canReloadConflict READ canReloadConflict NOTIFY conflictChanged)
@@ -63,6 +65,8 @@ public:
     QString documentText() const;
     bool editable() const;
     bool dirty() const;
+    bool canUndoVisual() const;
+    bool canRedoVisual() const;
     bool diskChanged() const;
     QString conflictMessage() const;
     bool canReloadConflict() const;
@@ -122,6 +126,14 @@ public:
      * Updates, saves or closes the active draft.
      */
     Q_INVOKABLE void editDocument(const QString &text);
+    /**
+     * Changes a single Visual block in the displayed draft and records it for undo.
+     * Returns an English error message when the edit could not be applied.
+     */
+    Q_INVOKABLE QString editVisual(const QUrl &document, const QString &source, const QString &operation,
+                                  int index, const QString &kind, const QVariantMap &fields);
+    Q_INVOKABLE void undoVisual();
+    Q_INVOKABLE void redoVisual();
     Q_INVOKABLE void saveDocument();
     Q_INVOKABLE void closeDocument();
     Q_INVOKABLE void requestClose();
@@ -175,6 +187,7 @@ signals:
     void conflictRequested();
     void closeApproved();
     void headingRequested(const QString &anchor);
+    void newDocumentRequested(const QString &entry);
     void documentScrollRestored();
     void treeRestored();
     void restoreLastProjectChanged();
@@ -228,6 +241,7 @@ private:
     bool protectDraft(std::function<void()> resume);
     void continueAfterDraft();
     void commitDraft(const DocumentFile::Revision &expected);
+    void setVisualDraft(QString raw);
 
     QSettings m_settings;
     QList<Project> m_projects;
@@ -243,6 +257,8 @@ private:
     QString m_documentText;
     QString m_originalRaw;
     QString m_draftRaw;
+    QStringList m_visualUndo;
+    QStringList m_visualRedo;
     DocumentFile::Revision m_original;
     DocumentFile::Revision m_conflict;
     std::function<void()> m_afterDraft;

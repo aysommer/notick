@@ -2,6 +2,7 @@
 
 #include <QByteArray>
 #include <QString>
+#include <QStringView>
 
 namespace DocumentFile {
 
@@ -54,6 +55,11 @@ QString normalized(QString raw);
  * Applies an editor text change while retaining surrounding source line endings.
  */
 QString applyEdit(const QString &raw, const QString &before, const QString &after);
+
+/**
+ * Replaces one LF-normalized source range without changing surrounding bytes.
+ */
+QString replaceRange(const QString &raw, qsizetype from, qsizetype to, QStringView replacement);
 
 /**
  * Encodes a draft using the original file's BOM convention.

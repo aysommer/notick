@@ -1,6 +1,7 @@
 #include "workspacecontroller.h"
 
 #include "markdown.h"
+#include "visualmarkdown.h"
 
 #include <QDesktopServices>
 #include <QDir>
@@ -27,6 +28,8 @@ bool WorkspaceController::dirty() const
 }
 
 bool WorkspaceController::diskChanged() const { return m_diskChanged; }
+bool WorkspaceController::canUndoVisual() const { return !m_visualUndo.isEmpty(); }
+bool WorkspaceController::canRedoVisual() const { return !m_visualRedo.isEmpty(); }
 
 QString WorkspaceController::conflictMessage() const
 {
@@ -102,7 +105,58 @@ void WorkspaceController::editDocument(const QString &text)
     else
         m_draftRaw = DocumentFile::applyEdit(m_draftRaw, m_documentText, text);
     m_documentText = text;
+    m_visualUndo.clear();
+    m_visualRedo.clear();
     emit draftChanged();
+}
+
+QString WorkspaceController::editVisual(const QUrl &document, const QString &source, const QString &operation,
+                                        int index, const QString &kind, const QVariantMap &fields)
+{
+    if (m_busy || !editable() || document != documentUrl() || source != m_documentText)
+        return tr("The draft changed. Reopen this block to edit the current version.");
+
+    const auto edit = VisualMarkdown::edit(source, operation, index, kind, fields);
+    if (!edit.error.isEmpty())
+        return edit.error;
+
+    const QString raw = DocumentFile::replaceRange(m_draftRaw, edit.from, edit.to, edit.replacement);
+    if (raw == m_draftRaw)
+        return {};
+    if (DocumentFile::normalized(raw) != source.left(edit.from) + edit.replacement + source.sliced(edit.to))
+        return tr("This block crosses an unsupported line ending. Edit it in Source.");
+
+    constexpr int undoLimit = 50;
+    if (m_visualUndo.size() == undoLimit)
+        m_visualUndo.removeFirst();
+    m_visualUndo.append(m_draftRaw);
+    m_visualRedo.clear();
+    setVisualDraft(raw);
+    return {};
+}
+
+void WorkspaceController::undoVisual()
+{
+    if (!m_busy && editable() && canUndoVisual()) {
+        m_visualRedo.append(m_draftRaw);
+        setVisualDraft(m_visualUndo.takeLast());
+    }
+}
+
+void WorkspaceController::redoVisual()
+{
+    if (!m_busy && editable() && canRedoVisual()) {
+        m_visualUndo.append(m_draftRaw);
+        setVisualDraft(m_visualRedo.takeLast());
+    }
+}
+
+void WorkspaceController::setVisualDraft(QString raw)
+{
+    m_draftRaw = std::move(raw);
+    m_documentText = DocumentFile::normalized(m_draftRaw);
+    emit draftChanged();
+    emit sourceReset();
 }
 
 void WorkspaceController::saveDocument()
@@ -200,6 +254,8 @@ void WorkspaceController::setDocumentContent(const DocumentFile::Loaded &documen
     m_document = document.path;
     m_originalRaw = document.raw;
     m_draftRaw = document.raw;
+    m_visualUndo.clear();
+    m_visualRedo.clear();
     m_original = document.revision;
     m_documentText = DocumentFile::normalized(document.raw);
     setDiskChanged(false);

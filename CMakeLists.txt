@@ -58,6 +58,9 @@ qt_add_qml_module(notick
         src/editor/markdown.h
         src/editor/markdownpreview.cpp
         src/editor/markdownpreview.h
+        src/editor/markdownsyntax.h
+        src/editor/visualmarkdown.cpp
+        src/editor/visualmarkdown.h
         src/editor/sourcehighlighter.cpp
         src/editor/sourcehighlighter.h
         src/workspace/workspaceeditor.cpp
@@ -79,8 +82,14 @@ qt_add_qml_module(notick
         qml/SourceEditor.qml
         qml/Theme.qml
         qml/TreeRow.qml
+        qml/VisualBlockDialog.qml
+        qml/VisualBlockMenu.qml
+        qml/VisualEditor.qml
+        qml/VisualLinkDialog.qml
+        qml/VisualTextInput.qml
         qml/WorkspaceDialogs.qml
         qml/WorkspacePage.qml
+        qml/WorkspaceToolbar.qml
 )
 
 target_link_libraries(notick PRIVATE

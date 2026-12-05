@@ -40,8 +40,15 @@ ItemDelegate {
     Accessible.name: entryName
     Accessible.description: opened ? qsTr("Open document") : ""
 
-    onClicked: selectedByUser()
-    onDoubleClicked: activate()
+    onClicked: {
+        selectedByUser()
+        if (!entryDirectory)
+            activate()
+    }
+    onDoubleClicked: {
+        if (entryDirectory)
+            activate()
+    }
 
     TapHandler {
         acceptedButtons: Qt.RightButton

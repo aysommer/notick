@@ -13,6 +13,7 @@ struct Page
 {
     QString html;
     QVariantList headings;
+    QVariantList blocks;
 };
 
 /**

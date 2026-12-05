@@ -16,6 +16,12 @@ ApplicationWindow {
     minimumHeight: 420
     color: Theme.windowColor
 
+    header: WorkspaceToolbar {
+        workspace: workspaceController
+        dialogs: workspaceDialogs
+        page: workspacePage
+    }
+
     onClosing: event => {
         if (workspaceController.busy) {
             event.accepted = false

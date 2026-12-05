@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 /*
- * Shows the active project's tree, the Read and Source modes and the optional
+ * Shows the active project's tree, the Read, Visual and Source modes and the optional
  * heading index. Both modes use the same in-memory draft.
  */
 ColumnLayout {
@@ -13,7 +13,15 @@ ColumnLayout {
 
     required property WorkspaceController workspace
     required property WorkspaceDialogs dialogs
-    property bool sourceMode: false
+    property string mode: "read"
+    readonly property bool hasOutline: readView.headings.length > 0
+    property string pendingNewDocument: ""
+
+    function switchMode(nextMode: string): void {
+        mode = nextMode
+        if (nextMode === "source")
+            Qt.callLater(sourceView.focusInput)
+    }
     property bool treeVisible: true
     property bool contentsVisible: false
     property real pendingScroll: -1
@@ -21,16 +29,19 @@ ColumnLayout {
     function saveScroll(): void {
         if (visible)
             workspace.storeScroll(projectTree.scrollPosition(),
-                                  sourceMode ? sourceView.contentY : readView.contentY)
+                                  mode === "source" ? sourceView.contentY
+                                  : mode === "visual" ? visualView.scrollPosition() : readView.contentY)
     }
 
     function restoreScroll(): void {
         if (pendingScroll < 0)
             return
         sourceView.restoreScroll(pendingScroll)
-        if (!sourceMode && workspace.documentText.length > 0 && !readView.ready)
+        if (mode === "read" && workspace.documentText.length > 0 && !readView.ready)
             return
         readView.restoreScroll(pendingScroll)
+        if (mode === "visual")
+            visualView.restoreScroll(pendingScroll)
         pendingScroll = -1
     }
 
@@ -48,9 +59,20 @@ ColumnLayout {
             Qt.callLater(page.restoreScroll)
         }
 
+        function onNewDocumentRequested(entry: string): void {
+            page.pendingNewDocument = entry
+        }
+
+        function onDocumentChanged(): void {
+            if (page.pendingNewDocument && page.pendingNewDocument === page.workspace.openEntry) {
+                page.pendingNewDocument = ""
+                page.switchMode("source")
+            }
+        }
+
         function onHeadingRequested(anchor: string): void {
             page.pendingScroll = -1
-            page.sourceMode = false
+            page.switchMode("read")
             readView.goToHeading(anchor)
         }
     }
@@ -59,107 +81,6 @@ ColumnLayout {
         sequence: StandardKey.Save
         enabled: page.visible && page.workspace.editable && !page.workspace.busy
         onActivated: page.workspace.saveDocument()
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-
-        Button {
-            text: qsTr("Projects")
-            enabled: !page.workspace.busy
-            onClicked: {
-                page.saveScroll()
-                page.workspace.showProjects()
-            }
-        }
-
-        ToolButton {
-            text: qsTr("Files")
-            visible: page.workspace.projectFolder.toString().length > 0
-            checkable: true
-            checked: page.treeVisible
-            onClicked: page.treeVisible = checked
-        }
-
-        Label {
-            Layout.fillWidth: true
-            elide: Text.ElideMiddle
-            color: Theme.textColor
-            text: page.workspace.documentPath || page.workspace.projectName
-        }
-
-        BusyIndicator {
-            visible: running
-            running: page.workspace.busy
-            Layout.preferredWidth: 24
-            Layout.preferredHeight: 24
-        }
-
-        Button {
-            text: qsTr("Open file")
-            enabled: !page.workspace.busy
-            onClicked: {
-                page.saveScroll()
-                page.dialogs.pickFile()
-            }
-        }
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        visible: page.workspace.editable
-
-        ButtonGroup {
-            id: modes
-        }
-
-        ToolButton {
-            text: qsTr("Read")
-            checkable: true
-            checked: !page.sourceMode
-            ButtonGroup.group: modes
-            onClicked: page.sourceMode = false
-        }
-
-        ToolButton {
-            text: qsTr("Source")
-            checkable: true
-            checked: page.sourceMode
-            ButtonGroup.group: modes
-            onClicked: page.sourceMode = true
-        }
-
-        Label {
-            Layout.fillWidth: true
-            color: Theme.secondaryTextColor
-            elide: Text.ElideRight
-            text: page.workspace.diskChanged ? qsTr("File changed on disk")
-                : page.workspace.dirty ? qsTr("Unsaved changes") : qsTr("Saved")
-        }
-
-        ToolButton {
-            text: qsTr("Outline")
-            visible: !page.sourceMode
-            enabled: readView.headings.length > 0
-            checkable: true
-            checked: page.contentsVisible
-            onClicked: page.contentsVisible = checked
-        }
-
-        Button {
-            text: qsTr("Save")
-            enabled: page.workspace.dirty && !page.workspace.busy
-            onClicked: page.workspace.saveDocument()
-        }
-
-        ToolButton {
-            text: qsTr("Close file")
-            enabled: !page.workspace.busy
-            onClicked: {
-                page.saveScroll()
-                page.workspace.closeDocument()
-            }
-        }
     }
 
     RowLayout {
@@ -203,7 +124,7 @@ ColumnLayout {
                 id: readView
 
                 anchors.fill: parent
-                visible: page.workspace.editable && !page.sourceMode
+                visible: page.workspace.editable && page.mode === "read"
                 workspace: page.workspace
 
                 onContentHeightChanged: {
@@ -216,11 +137,24 @@ ColumnLayout {
                 }
             }
 
+            VisualEditor {
+                id: visualView
+
+                anchors.fill: parent
+                visible: page.workspace.editable && page.mode === "visual"
+                workspace: page.workspace
+
+                onSourceRequested: position => {
+                    page.switchMode("source")
+                    Qt.callLater(() => sourceView.goToPosition(position))
+                }
+            }
+
             SourceEditor {
                 id: sourceView
 
                 anchors.fill: parent
-                visible: page.workspace.editable && page.sourceMode
+                visible: page.workspace.editable && page.mode === "source"
                 workspace: page.workspace
             }
         }
@@ -229,7 +163,7 @@ ColumnLayout {
             Layout.preferredWidth: 180
             Layout.fillHeight: true
             visible: page.workspace.editable && page.contentsVisible
-                     && !page.sourceMode && readView.headings.length > 0
+                     && page.mode === "read" && readView.headings.length > 0
             padding: Theme.spacing
 
             ColumnLayout {

@@ -394,14 +394,24 @@ void WorkspaceController::clearError()
 void WorkspaceController::createEntry(const QString &parent, const QString &name, bool directory)
 {
     const QString root = projectFolder().toLocalFile();
-    if (root.isEmpty())
+    if (root.isEmpty() || m_busy)
+        return;
+    if (!directory && dirty() && protectDraft([this, parent, name] { createEntry(parent, name, false); }))
         return;
     runCommand([root, parent, name, directory] {
         return WorkspaceFiles::createEntry(root, parent, name, directory);
-    }, [this, parent](const QString &) {
+    }, [this, root, parent, directory](const QString &created) {
         if (!parent.isEmpty())
             m_tree.setExpanded(parent, true);
         runScan();
+        if (!directory) {
+            QMetaObject::invokeMethod(this, [this, root, created] {
+                if (!m_busy && projectFolder().toLocalFile() == root) {
+                    emit newDocumentRequested(created);
+                    openEntryFile(created);
+                }
+            }, Qt::QueuedConnection);
+        }
     });
 }
 

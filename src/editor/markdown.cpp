@@ -1,4 +1,5 @@
 #include "markdown.h"
+#include "markdownsyntax.h"
 
 #include "filesystem.h"
 
@@ -19,12 +20,12 @@ namespace {
 /**
  * Removes a leading, delimited YAML frontmatter block from the rendered body.
  */
-QString body(QString source)
+qsizetype bodyStart(QStringView source)
 {
     static const QRegularExpression frontmatter(
         QStringLiteral(R"(\A---[ \t]*\n(?:[^\n]*\n)*?(?:---|\.\.\.)[ \t]*(?:\n|\z))"));
-    const auto match = frontmatter.match(source);
-    return match.hasMatch() ? source.sliced(match.capturedEnd()) : source;
+    const auto match = frontmatter.matchView(source);
+    return match.hasMatch() ? match.capturedEnd() : 0;
 }
 
 /**
@@ -138,11 +139,11 @@ public:
     /**
      * Renders the syntax tree and returns its heading index.
      */
-    Page page(cmark_node *document)
+    Page page(cmark_node *node, bool wholeDocument)
     {
         const QString color = m_dark ? QStringLiteral("#edf0f5") : QStringLiteral("#1d232c");
         const QString markup = QStringLiteral("<html><body style=\"color:%1\">%2</body></html>")
-            .arg(color, children(document));
+            .arg(color, wholeDocument ? children(node) : renderNode(node));
         return {markup, std::move(m_headings)};
     }
 
@@ -329,7 +330,7 @@ bool viewableAttachment(const QString &path)
     return types.contains(QFileInfo(path).suffix().toLower());
 }
 
-Page render(const QString &source, const QUrl &document, const QUrl &root, bool dark)
+Syntax parse(QStringView source)
 {
     static const bool registered = [] {
         cmark_gfm_core_extensions_ensure_registered();
@@ -340,11 +341,23 @@ Page render(const QString &source, const QUrl &document, const QUrl &root, bool 
         cmark_parser_new(CMARK_OPT_DEFAULT), &cmark_parser_free);
     for (const char *extension : {"table", "strikethrough", "autolink", "tasklist"})
         cmark_parser_attach_syntax_extension(parser.get(), cmark_find_syntax_extension(extension));
-    const QByteArray markdown = body(source).toUtf8();
+    Syntax syntax;
+    syntax.bodyStart = bodyStart(source);
+    const QByteArray markdown = source.sliced(syntax.bodyStart).toUtf8();
     cmark_parser_feed(parser.get(), markdown.constData(), markdown.size());
-    const auto tree = std::unique_ptr<cmark_node, decltype(&cmark_node_free)>(
-        cmark_parser_finish(parser.get()), &cmark_node_free);
-    return Renderer(document, root, dark).page(tree.get());
+    syntax.root.reset(cmark_parser_finish(parser.get()));
+    return syntax;
+}
+
+QString renderBlock(cmark_node *node, const QUrl &document, const QUrl &root, bool dark)
+{
+    return Renderer(document, root, dark).page(node, false).html;
+}
+
+Page render(const QString &source, const QUrl &document, const QUrl &root, bool dark)
+{
+    auto syntax = parse(source);
+    return Renderer(document, root, dark).page(syntax.root.get(), true);
 }
 
 }

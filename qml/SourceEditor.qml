@@ -21,9 +21,18 @@ Flickable {
         contentY = Math.max(0, Math.min(position, contentHeight - height))
     }
 
+    function focusInput(): void {
+        source.forceActiveFocus()
+    }
+
+    function goToPosition(position: int): void {
+        source.cursorPosition = Math.max(0, Math.min(position, source.length))
+        focusInput()
+    }
+
     clip: true
     contentWidth: width
-    contentHeight: source.implicitHeight
+    contentHeight: Math.max(height, source.implicitHeight)
     boundsBehavior: Flickable.StopAtBounds
 
     ScrollBar.vertical: ScrollBar {}
@@ -48,6 +57,7 @@ Flickable {
         id: source
 
         width: Math.max(0, view.width - 12)
+        height: view.contentHeight
         textFormat: TextEdit.PlainText
         wrapMode: TextEdit.Wrap
         readOnly: !view.workspace.editable || view.workspace.busy

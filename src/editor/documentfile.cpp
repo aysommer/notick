@@ -88,7 +88,7 @@ Revision read(const QString &absolute)
 /**
  * Maps an LF-normalized offset to its corresponding UTF-16 source offset.
  */
-qsizetype rawOffset(const QString &raw, qsizetype offset)
+qsizetype rawOffset(QStringView raw, qsizetype offset)
 {
     qsizetype position = 0;
     for (; offset > 0 && position < raw.size(); --offset, ++position) {
@@ -158,8 +158,13 @@ QString applyEdit(const QString &raw, const QString &before, const QString &afte
         --afterEnd;
     }
 
-    const qsizetype start = rawOffset(raw, prefix);
-    const qsizetype end = start + rawOffset(raw.sliced(start), beforeEnd - prefix);
+    return replaceRange(raw, prefix, beforeEnd, QStringView(after).sliced(prefix, afterEnd - prefix));
+}
+
+QString replaceRange(const QString &raw, qsizetype from, qsizetype to, QStringView replacement)
+{
+    const qsizetype start = rawOffset(raw, from);
+    const qsizetype end = start + rawOffset(QStringView(raw).sliced(start), to - from);
     static const QRegularExpression newline(QStringLiteral("[\\r\\n\\x{2029}]"));
     qsizetype nextEnding = raw.indexOf(newline, start);
     QString preferred = endingAt(raw, nextEnding);
@@ -172,8 +177,8 @@ QString applyEdit(const QString &raw, const QString &before, const QString &afte
     }
 
     QString result = raw.left(start);
-    for (qsizetype pos = prefix; pos < afterEnd; ++pos) {
-        if (after[pos] == u'\n') {
+    for (const QChar character : replacement) {
+        if (character == u'\n') {
             if (nextEnding >= 0 && nextEnding < end) {
                 preferred = endingAt(raw, nextEnding);
                 nextEnding = raw.indexOf(newline,
@@ -181,7 +186,7 @@ QString applyEdit(const QString &raw, const QString &before, const QString &afte
             }
             result += preferred;
         } else {
-            result += after[pos];
+            result += character;
         }
     }
     return result + raw.sliced(end);
