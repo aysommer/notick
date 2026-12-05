@@ -1,7 +1,16 @@
 #include "embedding.h"
 
+// ONNX Runtime uses the MSVC spelling, which MinGW omits in strict C++ mode.
+#if defined(__MINGW32__) && !defined(_stdcall)
+#define _stdcall __stdcall
+#define NOTICK_RESTORE_STDCALL
+#endif
 #define ORT_API_MANUAL_INIT
 #include <onnxruntime_cxx_api.h>
+#ifdef NOTICK_RESTORE_STDCALL
+#undef _stdcall
+#undef NOTICK_RESTORE_STDCALL
+#endif
 #include <sentencepiece_processor.h>
 
 #include <QCryptographicHash>
