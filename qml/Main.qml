@@ -3,40 +3,81 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 /*
- * Provides the main window and the initial project workspace.
- * The Projects heading stays visible as the window is resized.
+ * Hosts the project registry, active workspace and shared operation feedback.
  */
 ApplicationWindow {
+    id: window
+
     title: qsTr("notick")
     visible: true
     width: 1024
     height: 720
-    minimumWidth: 480
-    minimumHeight: 360
+    minimumWidth: 640
+    minimumHeight: 420
     color: Theme.windowColor
+
+    onClosing: event => {
+        if (workspaceController.busy) {
+            event.accepted = false
+        } else {
+            workspacePage.saveScroll()
+            workspaceController.saveSession()
+        }
+    }
+
+    WorkspaceController {
+        id: workspaceController
+
+        Component.onCompleted: start()
+    }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Theme.inset
         spacing: Theme.spacing
 
-        Label {
-            text: qsTr("Projects")
-            color: Theme.textColor
-            font.pixelSize: 28
-            font.weight: Font.DemiBold
-            Accessible.role: Accessible.Heading
-        }
-
-        Panel {
+        Pane {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            visible: workspaceController.error.length > 0
 
-            Label {
-                anchors.centerIn: parent
-                text: qsTr("No projects yet.")
-                color: Theme.secondaryTextColor
+            contentItem: RowLayout {
+                Label {
+                    Layout.fillWidth: true
+                    text: workspaceController.error
+                    wrapMode: Text.WordWrap
+                    Accessible.role: Accessible.AlertMessage
+                }
+
+                ToolButton {
+                    text: qsTr("Dismiss")
+                    onClicked: workspaceController.clearError()
+                }
             }
         }
+
+        StackLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            currentIndex: workspaceController.workspaceVisible ? 1 : 0
+
+            ProjectsPage {
+                workspace: workspaceController
+                dialogs: workspaceDialogs
+            }
+
+            WorkspacePage {
+                id: workspacePage
+
+                workspace: workspaceController
+                dialogs: workspaceDialogs
+            }
+        }
+    }
+
+    WorkspaceDialogs {
+        id: workspaceDialogs
+
+        anchors.fill: parent
+        workspace: workspaceController
     }
 }

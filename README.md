@@ -1,7 +1,8 @@
 # notick
 
-notick is a desktop workspace for Markdown projects. The current development
-build opens the Projects window.
+notick is a desktop workspace for Markdown projects. Open a folder to browse
+its Markdown files, or open a single file to preview it. Projects and view
+positions are saved locally.
 
 ## Build from source on Windows 11 x64
 
