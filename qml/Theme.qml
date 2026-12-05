@@ -26,17 +26,20 @@ QtObject {
     readonly property bool dark: colorMode === "dark"
         || (colorMode === "system" && Application.styleHints.colorScheme === Qt.ColorScheme.Dark)
 
-    readonly property color windowColor: dark ? "#1b1921" : "#f1eef5"
-    readonly property color backdrop: dark ? "#29232f" : "#e4dcec"
-    readonly property color panelColor: dark ? "#e9272530" : "#eaffffff"
-    readonly property color raisedColor: dark ? "#fb302c38" : "#fbfaf8fd"
-    readonly property color panelBorderColor: dark ? "#50485a" : "#ded6e6"
-    readonly property color textColor: dark ? "#f5f0f8" : "#292132"
-    readonly property color secondaryTextColor: dark ? "#c2b6ce" : "#62556d"
-    readonly property color accent: dark ? "#ddc0ff" : "#62408a"
-    readonly property color accentText: dark ? "#291641" : "#ffffff"
-    readonly property color hoverColor: dark ? "#3d3449" : "#f0e9f6"
-    readonly property color selectedColor: dark ? "#48365d" : "#ebe0f6"
+    readonly property color windowColor: dark ? "#0a1525" : "#f4faff"
+    readonly property color backdrop: dark ? "#1c3c63" : "#c2dcf7"
+    readonly property color backdropMiddle: dark ? "#142944" : "#deefff"
+    readonly property color panelColor: dark ? "#a3112540" : "#96ffffff"
+    readonly property color glassTop: dark ? "#b8325076" : "#dbffffff"
+    readonly property color raisedColor: dark ? "#e9192f4d" : "#edf8fcff"
+    readonly property color panelBorderColor: dark ? "#8583add7" : "#9190b8d9"
+    readonly property color glassEdge: dark ? "#335fb4ff" : "#b8ffffff"
+    readonly property color textColor: dark ? "#f0f7ff" : "#142a43"
+    readonly property color secondaryTextColor: dark ? "#c0d5ed" : "#385575"
+    readonly property color accent: dark ? "#a2ceff" : "#175593"
+    readonly property color accentText: dark ? "#092441" : "#ffffff"
+    readonly property color hoverColor: dark ? "#435d92c5" : "#507eb9ea"
+    readonly property color selectedColor: dark ? "#755071a4" : "#797eb9ea"
 
     readonly property int spacing: 12
     readonly property int inset: 20

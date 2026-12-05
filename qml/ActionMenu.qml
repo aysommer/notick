@@ -1,4 +1,3 @@
-import QtQuick
 import QtQuick.Controls
 
 /*
@@ -7,10 +6,8 @@ import QtQuick.Controls
 Menu {
     padding: 5
 
-    background: Rectangle {
+    background: DialogSurface {
         implicitWidth: 175
-        color: Theme.raisedColor
         radius: Theme.controlRadius
-        border.color: Theme.panelBorderColor
     }
 }

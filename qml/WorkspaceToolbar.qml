@@ -18,8 +18,9 @@ ToolBar {
     leftPadding: Theme.inset
     rightPadding: Theme.inset
 
-    background: Rectangle {
-        color: Theme.panelColor
+    background: GlassSurface {
+        radius: 0
+        border.width: 0
 
         Rectangle {
             anchors.left: parent.left

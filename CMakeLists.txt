@@ -85,6 +85,7 @@ qt_add_qml_module(notick
         qml/ReadingSettings.qml
         qml/ConfirmationDialog.qml
         qml/DialogSurface.qml
+        qml/GlassSurface.qml
         qml/DocumentDialogs.qml
         qml/Main.qml
         qml/NameDialog.qml

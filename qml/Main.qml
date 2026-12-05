@@ -31,7 +31,8 @@ ApplicationWindow {
     background: Rectangle {
         gradient: Gradient {
             GradientStop { position: 0.0; color: Theme.backdrop }
-            GradientStop { position: 0.8; color: Theme.windowColor }
+            GradientStop { position: 0.38; color: Theme.backdropMiddle }
+            GradientStop { position: 1.0; color: Theme.windowColor }
         }
     }
 

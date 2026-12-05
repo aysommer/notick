@@ -1,4 +1,3 @@
-import QtQuick
 import QtQuick.Controls
 
 /*
@@ -8,9 +7,5 @@ import QtQuick.Controls
 Pane {
     padding: Theme.inset
 
-    background: Rectangle {
-        color: Theme.panelColor
-        radius: Theme.panelRadius
-        border.color: Theme.panelBorderColor
-    }
+    background: GlassSurface {}
 }
