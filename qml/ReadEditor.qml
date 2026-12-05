@@ -80,14 +80,15 @@ Flickable {
     TextEdit {
         id: readText
 
-        width: Math.max(0, view.width - 12)
+        width: Math.max(0, Math.min(view.width - 12, Theme.readingWidth))
+        x: Math.max(0, (view.width - width - 12) / 2)
         text: preview.html
         textFormat: TextEdit.RichText
         wrapMode: TextEdit.Wrap
         readOnly: true
         selectByMouse: true
         color: Theme.textColor
-        font.pixelSize: 16
+        font.pixelSize: Theme.textSize
         Accessible.name: qsTr("Formatted Markdown")
 
         onLinkActivated: link => view.workspace.followLink(link)

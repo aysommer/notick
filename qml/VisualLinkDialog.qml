@@ -73,6 +73,7 @@ Dialog {
     width: Math.min(450, parent ? parent.width - 32 : 450)
     title: image ? qsTr("Insert or edit image") : qsTr("Insert or edit link")
     modal: true
+    background: DialogSurface {}
     closePolicy: Popup.CloseOnEscape
     onOpened: {
         address.forceActiveFocus()
@@ -86,7 +87,7 @@ Dialog {
             text: dialog.image ? qsTr("Alternative text") : qsTr("Link text")
         }
 
-        TextField {
+        InputField {
             id: caption
 
             Layout.fillWidth: true
@@ -98,7 +99,7 @@ Dialog {
             text: dialog.image ? qsTr("Image path") : qsTr("Link destination")
         }
 
-        TextField {
+        InputField {
             id: address
 
             Layout.fillWidth: true

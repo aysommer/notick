@@ -40,7 +40,7 @@ Panel {
                 font.weight: Font.DemiBold
             }
 
-            ToolButton {
+            ActionButton {
                 text: "+"
                 enabled: pane.workspace.projectAvailable && !pane.workspace.busy
                 Accessible.name: qsTr("Create in project folder")
@@ -49,7 +49,7 @@ Panel {
                 onClicked: entryMenu.showFor("", "", true, this)
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Refresh")
                 enabled: !pane.workspace.busy
                 Accessible.name: qsTr("Refresh project tree")
@@ -127,7 +127,7 @@ Panel {
         }
     }
 
-    Menu {
+    ActionMenu {
         id: entryMenu
 
         property string entryPath: ""

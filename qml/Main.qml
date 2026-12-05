@@ -16,6 +16,25 @@ ApplicationWindow {
     minimumHeight: 420
     color: Theme.windowColor
 
+    font.pixelSize: 14
+    palette.window: Theme.windowColor
+    palette.windowText: Theme.textColor
+    palette.base: Theme.raisedColor
+    palette.text: Theme.textColor
+    palette.button: Theme.raisedColor
+    palette.buttonText: Theme.textColor
+    palette.highlight: Theme.accent
+    palette.highlightedText: Theme.accentText
+    palette.link: Theme.accent
+    palette.mid: Theme.panelBorderColor
+
+    background: Rectangle {
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Theme.backdrop }
+            GradientStop { position: 0.8; color: Theme.windowColor }
+        }
+    }
+
     header: WorkspaceToolbar {
         workspace: workspaceController
         dialogs: workspaceDialogs

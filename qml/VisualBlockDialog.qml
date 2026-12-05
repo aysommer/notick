@@ -114,6 +114,7 @@ Dialog {
     width: Math.min(780, parent ? parent.width - 32 : 780)
     height: Math.min(660, parent ? parent.height - 32 : 660)
     modal: true
+    background: DialogSurface {}
     closePolicy: Popup.CloseOnEscape
 
     onOpened: {
@@ -155,32 +156,32 @@ Dialog {
             visible: !dialog.code
             enabled: dialog.activeInput !== null
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Bold")
                 onClicked: dialog.wrap("**", "**")
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Italic")
                 onClicked: dialog.wrap("*", "*")
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Strikethrough")
                 onClicked: dialog.wrap("~~", "~~")
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Inline code")
                 onClicked: dialog.wrap("\x60", "\x60")
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Link")
                 onClicked: linkEditor.edit(dialog.activeInput, false)
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Image")
                 onClicked: linkEditor.edit(dialog.activeInput, true)
             }
@@ -219,7 +220,7 @@ Dialog {
                     }
                 }
 
-                TextField {
+                InputField {
                     Layout.fillWidth: true
                     visible: dialog.code
                     placeholderText: qsTr("Code language")
@@ -338,7 +339,7 @@ Dialog {
                             }
                         }
 
-                        ToolButton {
+                        ActionButton {
                             text: qsTr("Remove")
                             enabled: dialog.fields.items.length > 1
                             Accessible.name: qsTr("Remove list item %1").arg(listRow.index + 1)
@@ -378,7 +379,7 @@ Dialog {
                                 }
                             }
 
-                            ToolButton {
+                            ActionButton {
                                 text: "×"
                                 enabled: dialog.fields.alignments.length > 1
                                 Accessible.name: qsTr("Remove column %1").arg(columnActions.index + 1)
@@ -426,7 +427,7 @@ Dialog {
                             }
                         }
 
-                        ToolButton {
+                        ActionButton {
                             text: qsTr("Remove")
                             visible: tableRow.index > 0
                             Accessible.name: qsTr("Remove table row %1").arg(tableRow.index)

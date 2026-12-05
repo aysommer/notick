@@ -36,7 +36,15 @@ ItemDelegate {
     rightPadding: 4
     topPadding: 0
     bottomPadding: 0
+    implicitHeight: 38
     highlighted: selected
+
+    background: Rectangle {
+        radius: Theme.controlRadius
+        color: row.opened ? Theme.selectedColor : row.selected || row.hovered ? Theme.hoverColor : "transparent"
+        border.width: row.visualFocus || row.selected ? 1 : 0
+        border.color: row.visualFocus ? Theme.accent : Theme.panelBorderColor
+    }
     Accessible.name: entryName
     Accessible.description: opened ? qsTr("Open document") : ""
 
@@ -61,7 +69,7 @@ ItemDelegate {
     contentItem: RowLayout {
         spacing: 4
 
-        ToolButton {
+        ActionButton {
             visible: row.entryDirectory
             enabled: row.actionsEnabled
             text: row.entryExpanded ? "▾" : "▸"
@@ -79,10 +87,10 @@ ItemDelegate {
             elide: Text.ElideRight
             text: row.entryName
             font.weight: row.opened ? Font.Bold : Font.Normal
-            color: row.selected ? row.palette.highlightedText : Theme.textColor
+            color: row.opened ? Theme.accent : Theme.textColor
         }
 
-        ToolButton {
+        ActionButton {
             id: actions
 
             enabled: row.actionsEnabled

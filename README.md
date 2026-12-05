@@ -6,6 +6,9 @@ links, **Visual** to edit individual blocks, and **Source** to edit the
 Markdown directly. **Ctrl+S** saves the shared draft.
 Projects and view positions are saved locally.
 
+Use **Settings** to choose a light, dark, or system appearance. **Reading
+settings** controls text size and the width of the document column.
+
 ## Search a project
 
 Open a folder and use **Search project** or **Ctrl+K**. The first index is

@@ -196,6 +196,12 @@ ColumnLayout {
                         leftPadding: 8 + Math.max(0, modelData.level - 1) * 8
                         text: modelData.title
                         Accessible.name: modelData.title
+                        background: Rectangle {
+                            radius: Theme.controlRadius
+                            color: headingRow.hovered ? Theme.hoverColor : "transparent"
+                            border.width: headingRow.visualFocus ? 2 : 0
+                            border.color: Theme.accent
+                        }
                         contentItem: Label {
                             text: headingRow.text
                             elide: Text.ElideRight

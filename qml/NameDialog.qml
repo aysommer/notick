@@ -25,6 +25,7 @@ Dialog {
     anchors.centerIn: parent
     width: Math.min(420, parent ? parent.width - 32 : 420)
     modal: true
+    background: DialogSurface {}
     standardButtons: Dialog.Ok | Dialog.Cancel
 
     onOpened: {
@@ -50,7 +51,7 @@ Dialog {
             Layout.fillWidth: true
         }
 
-        TextField {
+        InputField {
             id: input
 
             Layout.fillWidth: true

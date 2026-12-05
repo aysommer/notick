@@ -63,7 +63,7 @@ Flickable {
         readOnly: !view.workspace.editable || view.workspace.busy
         selectByMouse: true
         color: Theme.textColor
-        font.pixelSize: 15
+        font.pixelSize: Math.max(12, Theme.textSize - 1)
         font.family: "monospace"
         Accessible.name: qsTr("Markdown source")
 

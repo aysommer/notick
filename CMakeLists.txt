@@ -52,6 +52,8 @@ set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(notick
     URI Notick
     SOURCES
+        src/editor/motionsettings.cpp
+        src/editor/motionsettings.h
         src/search/embedding.cpp
         src/search/embedding.h
         src/search/searchworker.cpp
@@ -77,7 +79,12 @@ qt_add_qml_module(notick
         src/workspace/workspacecontroller.cpp
         src/workspace/workspacecontroller.h
     QML_FILES
+        qml/ActionButton.qml
+        qml/ActionMenu.qml
+        qml/InputField.qml
+        qml/ReadingSettings.qml
         qml/ConfirmationDialog.qml
+        qml/DialogSurface.qml
         qml/DocumentDialogs.qml
         qml/Main.qml
         qml/NameDialog.qml

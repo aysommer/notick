@@ -20,6 +20,7 @@ Dialog {
     anchors.centerIn: parent
     width: Math.min(440, parent ? parent.width - 32 : 440)
     modal: true
+    background: DialogSurface {}
     standardButtons: Dialog.Ok | Dialog.Cancel
 
     onOpened: {

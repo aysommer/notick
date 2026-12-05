@@ -3,7 +3,7 @@ import QtQuick.Controls
 /*
  * Offers the supported Markdown block kinds at an insertion point.
  */
-Menu {
+ActionMenu {
     id: menu
 
     signal kindSelected(string kind, string label)

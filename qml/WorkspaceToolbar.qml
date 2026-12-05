@@ -13,7 +13,8 @@ ToolBar {
     required property WorkspacePage page
     signal searchRequested()
 
-    padding: 6
+    topPadding: 8
+    bottomPadding: 8
     leftPadding: Theme.inset
     rightPadding: Theme.inset
 
@@ -29,13 +30,17 @@ ToolBar {
         }
     }
 
+    ReadingSettings {
+        id: readingSettings
+    }
+
     contentItem: ColumnLayout {
-        spacing: 4
+        spacing: 5
 
         RowLayout {
             Layout.fillWidth: true
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Projects")
                 visible: toolbar.workspace.workspaceVisible
                 enabled: !toolbar.workspace.busy
@@ -45,7 +50,7 @@ ToolBar {
                 }
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Files")
                 visible: toolbar.workspace.workspaceVisible && toolbar.workspace.projectFolder.toString().length > 0
                 checkable: true
@@ -53,21 +58,21 @@ ToolBar {
                 onClicked: toolbar.page.treeVisible = checked
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Open folder")
                 visible: !toolbar.workspace.workspaceVisible
                 enabled: !toolbar.workspace.busy
                 onClicked: toolbar.dialogs.pickProjectFolder()
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Create project")
                 visible: !toolbar.workspace.workspaceVisible
                 enabled: !toolbar.workspace.busy
                 onClicked: toolbar.dialogs.pickNewProjectFolder()
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Open file")
                 enabled: !toolbar.workspace.busy
                 onClicked: {
@@ -91,22 +96,55 @@ ToolBar {
                 Layout.preferredHeight: 24
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Search project")
+                prominent: true
                 visible: toolbar.workspace.workspaceVisible && toolbar.workspace.projectId.length > 0
                 ToolTip.text: qsTr("Search project (Ctrl+K)")
                 ToolTip.visible: hovered
                 onClicked: toolbar.searchRequested()
             }
 
-            ToolButton {
+            ActionButton {
                 id: settingsButton
 
                 text: qsTr("Settings")
                 onClicked: settingsMenu.popup(settingsButton, 0, settingsButton.height)
 
-                Menu {
+                ActionMenu {
                     id: settingsMenu
+
+                    ActionMenu {
+                        title: qsTr("Appearance")
+
+                        MenuItem {
+                            text: qsTr("System")
+                            checkable: true
+                            checked: Theme.colorMode === "system"
+                            onTriggered: Theme.colorMode = "system"
+                        }
+
+                        MenuItem {
+                            text: qsTr("Light")
+                            checkable: true
+                            checked: Theme.colorMode === "light"
+                            onTriggered: Theme.colorMode = "light"
+                        }
+
+                        MenuItem {
+                            text: qsTr("Dark")
+                            checkable: true
+                            checked: Theme.colorMode === "dark"
+                            onTriggered: Theme.colorMode = "dark"
+                        }
+                    }
+
+                    MenuItem {
+                        text: qsTr("Reading settings…")
+                        onTriggered: readingSettings.open()
+                    }
+
+                    MenuSeparator {}
 
                     MenuItem {
                         text: qsTr("Reopen last project on startup")
@@ -126,7 +164,7 @@ ToolBar {
                 id: modes
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Read")
                 checkable: true
                 checked: toolbar.page.mode === "read"
@@ -134,7 +172,7 @@ ToolBar {
                 onClicked: toolbar.page.switchMode("read")
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Visual")
                 checkable: true
                 checked: toolbar.page.mode === "visual"
@@ -142,7 +180,7 @@ ToolBar {
                 onClicked: toolbar.page.switchMode("visual")
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Source")
                 checkable: true
                 checked: toolbar.page.mode === "source"
@@ -158,7 +196,7 @@ ToolBar {
                     : toolbar.workspace.dirty ? qsTr("Unsaved changes") : qsTr("Saved")
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Outline")
                 visible: toolbar.page.mode === "read"
                 enabled: toolbar.page.hasOutline
@@ -167,13 +205,14 @@ ToolBar {
                 onClicked: toolbar.page.contentsVisible = checked
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Save")
+                prominent: true
                 enabled: toolbar.workspace.dirty && !toolbar.workspace.busy
                 onClicked: toolbar.workspace.saveDocument()
             }
 
-            ToolButton {
+            ActionButton {
                 text: qsTr("Close file")
                 enabled: !toolbar.workspace.busy
                 onClicked: {

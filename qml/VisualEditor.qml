@@ -122,13 +122,13 @@ ColumnLayout {
             onClicked: insertMenu.popup(insertButton, 0, insertButton.height)
         }
 
-        ToolButton {
+        ActionButton {
             text: qsTr("Undo")
             enabled: view.workspace.canUndoVisual && !view.workspace.busy
             onClicked: view.workspace.undoVisual()
         }
 
-        ToolButton {
+        ActionButton {
             text: qsTr("Redo")
             enabled: view.workspace.canRedoVisual && !view.workspace.busy
             onClicked: view.workspace.redoVisual()
@@ -220,7 +220,7 @@ ColumnLayout {
                     color: Theme.textColor
                 }
 
-                ToolButton {
+                ActionButton {
                     text: row.modelData.editable ? qsTr("Edit") : qsTr("Edit in Source")
                     enabled: preview.current && !view.workspace.busy
                     Accessible.name: row.modelData.editable
@@ -232,7 +232,7 @@ ColumnLayout {
                     }
                 }
 
-                ToolButton {
+                ActionButton {
                     text: "×"
                     visible: row.modelData.editable
                     enabled: preview.current && !view.workspace.busy

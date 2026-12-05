@@ -62,6 +62,14 @@ ColumnLayout {
                         page.dialogs.locateProject(modelData.id)
                 }
 
+                background: Rectangle {
+                    radius: Theme.controlRadius
+                    color: projectRow.highlighted ? Theme.selectedColor
+                        : projectRow.hovered ? Theme.hoverColor : "transparent"
+                    border.width: projectRow.visualFocus ? 2 : 0
+                    border.color: Theme.accent
+                }
+
                 contentItem: RowLayout {
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -91,7 +99,7 @@ ColumnLayout {
                         }
                     }
 
-                    ToolButton {
+                    ActionButton {
                         id: projectActionsButton
 
                         text: "⋯"
@@ -100,7 +108,7 @@ ColumnLayout {
                         ToolTip.visible: hovered
                         onClicked: projectMenu.open()
 
-                        Menu {
+                        ActionMenu {
                             id: projectMenu
 
                             y: projectActionsButton.height

@@ -25,9 +25,11 @@ Dialog {
     parent: Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(720, parent ? parent.width - 32 : 720)
-    height: Math.min(620, parent ? parent.height - 32 : 620)
+    height: Math.min(500, parent ? parent.height - 32 : 500)
+    padding: 16
     title: qsTr("Search project")
     modal: true
+    background: DialogSurface {}
     closePolicy: Popup.CloseOnEscape
     onOpened: {
         query.forceActiveFocus()
@@ -38,13 +40,22 @@ Dialog {
         search.setQuery("")
     }
 
+    header: Label {
+        text: dialog.title
+        leftPadding: 16
+        topPadding: 14
+        bottomPadding: 4
+        font.pixelSize: 17
+        font.weight: Font.DemiBold
+    }
+
     contentItem: ColumnLayout {
         spacing: Theme.spacing
 
         RowLayout {
             Layout.fillWidth: true
 
-            TextField {
+            InputField {
                 id: query
 
                 Layout.fillWidth: true
@@ -60,13 +71,13 @@ Dialog {
                 Keys.onUpPressed: results.decrementCurrentIndex()
             }
 
-            ToolButton {
+            ActionButton {
                 id: optionsButton
 
                 text: qsTr("Index options")
                 onClicked: options.popup(optionsButton, 0, optionsButton.height)
 
-                Menu {
+                ActionMenu {
                     id: options
 
                     MenuItem {
@@ -146,6 +157,14 @@ Dialog {
                 highlighted: ListView.isCurrentItem
                 Accessible.name: modelData.title
                 onClicked: dialog.openResult(index)
+
+                background: Rectangle {
+                    radius: Theme.controlRadius
+                    color: row.highlighted ? Theme.selectedColor
+                        : row.hovered ? Theme.hoverColor : "transparent"
+                    border.width: row.visualFocus ? 2 : 0
+                    border.color: Theme.accent
+                }
 
                 contentItem: ColumnLayout {
                     spacing: 3

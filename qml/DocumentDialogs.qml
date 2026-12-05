@@ -29,6 +29,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(450, dialogs.width - Theme.inset)
         modal: true
+        background: DialogSurface {}
         closePolicy: Popup.CloseOnEscape
         onOpened: cancelDraft.forceActiveFocus()
         onRejected: dialogs.workspace.chooseDraft("cancel")
@@ -73,6 +74,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(580, dialogs.width - Theme.inset)
         modal: true
+        background: DialogSurface {}
         closePolicy: Popup.CloseOnEscape
         onOpened: cancelConflict.forceActiveFocus()
         onRejected: dialogs.workspace.resolveConflict("cancel")
