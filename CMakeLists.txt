@@ -1,6 +1,13 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(notick LANGUAGES C CXX)
+project(notick VERSION 0.1.0 LANGUAGES C CXX)
+
+include(GNUInstallDirs)
+option(NOTICK_BUILD_INSTALLER "Enable the Windows x64 installer target" OFF)
+if(NOTICK_BUILD_INSTALLER AND
+        (NOT WIN32 OR NOT MSVC OR NOT MSVC_CXX_ARCHITECTURE_ID STREQUAL "x64"))
+    message(FATAL_ERROR "The installer requires a Windows x64 MSVC build and the matching Qt kit.")
+endif()
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Quick QuickControls2 QuickDialogs2 Sql)
 qt_standard_project_setup(REQUIRES 6.8)
@@ -23,6 +30,10 @@ function(add_markdown_parser)
         URL_HASH SHA256=9214b42f13a471fc2984e9806c37bf0f42a13027854ab19103bd6d8085eb3416
     )
     FetchContent_MakeAvailable(cmark_gfm)
+    set_property(DIRECTORY "${cmark_gfm_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL TRUE)
+    if(NOTICK_BUILD_INSTALLER)
+        install(FILES "${cmark_gfm_SOURCE_DIR}/COPYING" DESTINATION licenses RENAME cmark-gfm-COPYING.txt)
+    endif()
     set_target_properties(cmark-gfm PROPERTIES EXCLUDE_FROM_ALL TRUE)
 
     add_library(notick_markdown_parser INTERFACE)
@@ -118,3 +129,9 @@ target_link_libraries(notick PRIVATE
 
 include(cmake/SearchDependencies.cmake)
 add_search_dependencies()
+
+install(TARGETS notick RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+if(NOTICK_BUILD_INSTALLER)
+    include(cmake/WindowsInstaller.cmake)
+endif()

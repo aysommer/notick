@@ -19,6 +19,17 @@ identifiers rank ahead of matches found by meaning.
 dictionary. The dictionary is a JSON object with terms mapped to arrays of
 synonyms or expanded forms, for example `{"KB": ["knowledge base"]}`.
 
+## Install on Windows 11 x64
+
+Run the `notick-<version>-windows-x64.exe` installer and open **notick**
+from the Start menu. Open a Markdown folder and use **Search project**.
+The installer includes the model, tokenizer, Qt and native runtimes.
+Installation and search can run offline.
+
+Use **Settings > Apps > Installed apps** to uninstall. Keep notes and
+attachments in your own project folders. Updates use the same installation
+entry and keep project settings and session data in your user profile.
+
 ## Build from source on Windows 11 x64
 
 Install CMake 3.22 or later, Ninja, and a Qt 6.8 or later desktop kit with
@@ -89,3 +100,51 @@ cmake -S . -B build\mingw -G Ninja -DCMAKE_BUILD_TYPE=Debug ^
 cmake --build build\mingw || exit /b 1
 build\mingw\notick.exe
 ```
+
+## Build the Windows installer
+
+Use the MSVC 2022 x64 Qt kit and the x64 Native Tools Command Prompt.
+Install [NSIS](https://nsis.sourceforge.io/Download) and add its directory
+to `PATH` so that `makensis.exe` can be found.
+
+```bat
+set "QT_ROOT=C:\Qt\6.8.3\msvc2022_64"
+cmake -S . -B build\installer -G Ninja -DCMAKE_BUILD_TYPE=Release ^
+    -DCMAKE_PREFIX_PATH="%QT_ROOT%" -DNOTICK_BUILD_INSTALLER=ON
+cmake --build build\installer
+cpack --config build\installer\CPackConfig.cmake -C Release -B dist
+```
+
+The installer is written to `dist`. To inspect the payload before packaging,
+run `cmake --install build\installer --prefix build\installer-stage`.
+The application is at `bin\notick.exe`, and the search files are in
+`bin\search-model`.
+
+### Search assets and distribution
+
+The model and tokenizer come from revision
+[`614241f622f53c4eeff9890bdc4f31cfecc418b3`](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx)
+of multilingual E5 small. The model card declares the MIT license. The
+installer includes the pinned model card and the license files for
+ONNX Runtime 1.23.2, SentencePiece 0.2.1, and cmark-gfm.
+
+| Upstream file | Local file | SHA-256 |
+| --- | --- | --- |
+| `model_qint8_avx512_vnni.onnx` | `model.onnx` | `dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88` |
+| `sentencepiece.bpe.model` | `sentencepiece.bpe.model` | `cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865` |
+
+For a build without fetching the model files, place both local files in
+one directory and pass `-DNOTICK_MODEL_DIR=C:\path\to\assets` at configure
+time. CMake verifies their hashes.
+
+### Verify the installer
+
+Use a clean Windows 11 x64 machine without Qt or Visual Studio. Disable
+network access, install from the generated executable, and launch from the
+Start menu. Open a project with an English note and search for it in
+Russian. Verify exact identifiers rank ahead of matches by meaning. Open
+a result and confirm it jumps to the correct heading.
+
+Save a project and session, then install the next build to check that the
+project and session resume. Uninstall and verify the project files and
+attachments are still present.
