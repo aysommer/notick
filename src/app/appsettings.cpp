@@ -5,21 +5,6 @@
 #include <QLocale>
 #include <QStandardPaths>
 
-namespace {
-
-/**
- * Maps a supported language mode onto its translation tag, or an empty tag
- * for the source language that needs no translator.
- */
-QString translationTag(const QString &mode)
-{
-    if (mode == QStringLiteral("ru"))
-        return QStringLiteral("ru_RU");
-    return {};
-}
-
-}
-
 AppSettings::AppSettings(QObject *parent)
     : QObject(parent)
     , m_settings(QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))
@@ -38,10 +23,9 @@ QString AppSettings::languageMode() const
 
 void AppSettings::setLanguageMode(const QString &mode)
 {
-    const QString normalized = mode == QStringLiteral("ru") || mode == QStringLiteral("en") ? mode
-                              : mode == QStringLiteral("system") ? QStringLiteral("system")
-                              : QStringLiteral("system");
-    if (m_settings.value(QStringLiteral("Appearance/languageMode"), normalized).toString() == normalized)
+    const QString normalized = mode == QStringLiteral("ru") || mode == QStringLiteral("en")
+        ? mode : QStringLiteral("system");
+    if (languageMode() == normalized)
         return;
     m_settings.setValue(QStringLiteral("Appearance/languageMode"), normalized);
     emit languageModeChanged();
@@ -69,11 +53,11 @@ void AppSettings::applyTranslator()
         QCoreApplication::removeTranslator(&m_translator);
         m_installedTag.clear();
     }
-    const QString tag = translationTag(resolvedLocale().name());
-    if (tag.isEmpty())
+    const QLocale locale = resolvedLocale();
+    if (locale.language() != QLocale::Russian)
         return;
-    if (m_translator.load(QLocale(tag), QStringLiteral("notick"), QStringLiteral("_"), QStringLiteral(":/i18n"))) {
+    if (m_translator.load(locale, QStringLiteral("notick"), QStringLiteral("_"), QStringLiteral(":/i18n"))) {
         QCoreApplication::installTranslator(&m_translator);
-        m_installedTag = tag;
+        m_installedTag = locale.name();
     }
 }

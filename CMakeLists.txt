@@ -116,8 +116,7 @@ target_link_libraries(notick PRIVATE
     Qt6::QuickDialogs2
 )
 
-qt_add_translations(notick TS_FILES translations/notick_ru_RU.ts QM_FILES_OUTPUT_VARIABLE notick_qm_files)
-qt_add_resources(notick "translations" FILES ${notick_qm_files} PREFIX "/i18n" BASE "${CMAKE_CURRENT_SOURCE_DIR}/translations")
+qt_add_translations(notick TS_FILES translations/notick_ru_RU.ts RESOURCE_PREFIX "/i18n")
 
 include(cmake/SearchDependencies.cmake)
 add_search_dependencies()

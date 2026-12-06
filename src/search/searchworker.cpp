@@ -289,9 +289,9 @@ public:
                 return first.score > second.score;
             return first.path < second.path;
         };
+        const qsizetype dimensions = vector.size();
         if (m_cacheDirty)
-            refreshCache();
-        const auto dimensions = qsizetype(vector.size());
+            refreshCache(dimensions);
         for (const auto &chunk : m_cache) {
             Hit hit{chunk.path, chunk.title, chunk.heading, chunk.anchor, chunk.snippet};
             const float *stored = m_cacheData.constData() + chunk.offset;
@@ -360,7 +360,7 @@ private:
      * Loads every stored chunk and its vector into memory once per index update,
      * so repeated queries score against a flat buffer instead of re-reading SQLite.
      */
-    void refreshCache()
+    void refreshCache(qsizetype dimensions)
     {
         m_cache.clear();
         m_cacheData.clear();
@@ -369,18 +369,12 @@ private:
             throw std::runtime_error("The project search index could not be read.");
         while (rows.next()) {
             const QByteArray bytes = rows.value(5).toByteArray();
-            if (bytes.size() % sizeof(float) != 0)
+            if (bytes.size() != dimensions * qsizetype(sizeof(float)))
                 continue;
             CachedChunk chunk{rows.value(0).toString(), rows.value(1).toString(), rows.value(2).toString(),
                              rows.value(3).toString(), rows.value(4).toString(), m_cacheData.size()};
-            const qsizetype count = bytes.size() / sizeof(float);
-            const qsizetype base = m_cacheData.size();
-            m_cacheData.reserve(base + count);
-            for (qsizetype i = 0; i < count; ++i) {
-                float value = 0;
-                std::memcpy(&value, bytes.constData() + i * sizeof(float), sizeof(float));
-                m_cacheData.append(value);
-            }
+            m_cacheData.resize(chunk.offset + dimensions);
+            std::memcpy(m_cacheData.data() + chunk.offset, bytes.constData(), bytes.size());
             m_cache.append(chunk);
         }
         m_cacheDirty = false;

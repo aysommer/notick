@@ -68,25 +68,25 @@ Dialog {
             ActionButton {
                 text: qsTr("System")
                 checkable: true
-                checked: Theme.languageMode === "system"
+                checked: AppSettings.languageMode === "system"
                 segment: true
-                onClicked: Theme.languageMode = "system"
+                onClicked: AppSettings.languageMode = "system"
             }
 
             ActionButton {
                 text: qsTr("English")
                 checkable: true
-                checked: Theme.languageMode === "en"
+                checked: AppSettings.languageMode === "en"
                 segment: true
-                onClicked: Theme.languageMode = "en"
+                onClicked: AppSettings.languageMode = "en"
             }
 
             ActionButton {
                 text: qsTr("Русский")
                 checkable: true
-                checked: Theme.languageMode === "ru"
+                checked: AppSettings.languageMode === "ru"
                 segment: true
-                onClicked: Theme.languageMode = "ru"
+                onClicked: AppSettings.languageMode = "ru"
             }
         }
 

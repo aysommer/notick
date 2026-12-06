@@ -27,6 +27,7 @@ if /I "%~1"=="package" set "ACTION=package"
 shift
 goto parse_args
 :args_done
+if "%ACTION%"=="package" set "MODE=release"
 
 rem --- CMake build type must be properly cased (Debug/Release) ---------------
 if "%MODE%"=="debug" (set "BUILD_TYPE=Debug") else (set "BUILD_TYPE=Release")
@@ -87,18 +88,20 @@ exit /b 0
 echo [PACKAGE] Deploying to dist\notick...
 set "DIST_DIR=%PROJECT_DIR%dist\notick"
 if exist "%DIST_DIR%" rmdir /s /q "%DIST_DIR%"
-mkdir "%DIST_DIR%"
-copy /Y "%BUILD_DIR%\notick.exe" "%DIST_DIR%\" >nul
+mkdir "%DIST_DIR%" || exit /b 1
+copy /Y "%BUILD_DIR%\notick.exe" "%DIST_DIR%\" >nul || exit /b 1
 
-call "%QT_DIR%\bin\windeployqt.exe" --release --no-translations --no-system-d3d-compiler --no-opengl-sw "%DIST_DIR%\notick.exe"
+call "%QT_DIR%\bin\windeployqt.exe" --release --no-translations --no-system-d3d-compiler --no-opengl-sw --qmldir "%PROJECT_DIR%qml" "%DIST_DIR%\notick.exe"
 if errorlevel 1 (
     echo [ERROR] windeployqt failed.
     exit /b 1
 )
 
 rem --- Runtime assets: embedding model + tokenizer ----------------------------
-if exist "%BUILD_DIR%\search-model" xcopy /E /I /Y "%BUILD_DIR%\search-model" "%DIST_DIR%\search-model" >nul
-if exist "%BUILD_DIR%\search-assets" xcopy /E /I /Y "%BUILD_DIR%\search-assets" "%DIST_DIR%\search-assets" >nul
+mkdir "%DIST_DIR%\search-model" || exit /b 1
+for %%F in (model.onnx sentencepiece.bpe.model onnxruntime.dll onnxruntime_providers_shared.dll) do (
+    copy /Y "%BUILD_DIR%\search-model\%%F" "%DIST_DIR%\search-model\" >nul || exit /b 1
+)
 
 echo.
 echo [OK] Package ready: %DIST_DIR%
