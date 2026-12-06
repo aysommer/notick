@@ -1,3 +1,4 @@
+#include "app/appsettings.h"
 #include "searchworker.h"
 
 #include <QCoreApplication>
@@ -23,6 +24,9 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QStringLiteral("aysommer"));
     QCoreApplication::setApplicationName(QStringLiteral("notick"));
+
+    // Installs the translator selected by the saved or system language before QML loads.
+    const AppSettings appSettings;
 
     QQuickStyle::setStyle(QStringLiteral("Fusion"));
     QQmlApplicationEngine engine;

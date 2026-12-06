@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 
 project(notick LANGUAGES C CXX)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Quick QuickControls2 QuickDialogs2 Sql)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent LinguistTools Quick QuickControls2 QuickDialogs2 Sql)
 qt_standard_project_setup(REQUIRES 6.8)
 
 include(FetchContent)
@@ -42,9 +42,9 @@ function(add_markdown_parser)
 endfunction()
 add_markdown_parser()
 
-qt_add_executable(notick WIN32 src/main.cpp)
+qt_add_executable(notick WIN32 src/main.cpp src/app/appsettings.cpp src/app/appsettings.h)
 target_compile_features(notick PRIVATE cxx_std_20)
-target_include_directories(notick PRIVATE src/workspace src/editor src/search)
+target_include_directories(notick PRIVATE src/app src/workspace src/editor src/search)
 set_target_properties(notick PROPERTIES CXX_EXTENSIONS OFF)
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -82,7 +82,6 @@ qt_add_qml_module(notick
         qml/ActionButton.qml
         qml/ActionMenu.qml
         qml/InputField.qml
-        qml/ReadingSettings.qml
         qml/ConfirmationDialog.qml
         qml/DialogSurface.qml
         qml/GlassSurface.qml
@@ -94,6 +93,7 @@ qt_add_qml_module(notick
         qml/ProjectTreePane.qml
         qml/ReadEditor.qml
         qml/SearchDialog.qml
+        qml/SettingsDialog.qml
         qml/SourceEditor.qml
         qml/Theme.qml
         qml/ToolbarIcon.qml
@@ -115,6 +115,9 @@ target_link_libraries(notick PRIVATE
     Qt6::QuickControls2
     Qt6::QuickDialogs2
 )
+
+qt_add_translations(notick TS_FILES translations/notick_ru_RU.ts QM_FILES_OUTPUT_VARIABLE notick_qm_files)
+qt_add_resources(notick "translations" FILES ${notick_qm_files} PREFIX "/i18n" BASE "${CMAKE_CURRENT_SOURCE_DIR}/translations")
 
 include(cmake/SearchDependencies.cmake)
 add_search_dependencies()

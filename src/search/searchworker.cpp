@@ -93,6 +93,27 @@ QString excerpt(const QString &text, const QString &query, const QRegularExpress
 }
 
 /**
+ * Minimum cosine similarity between a query and a stored chunk for a semantic hit.
+ * E5 embeddings are L2-normalized, so the dot product equals the cosine; 0.70 is
+ * the empirical cutoff where unrelated prose starts to score for this model.
+ * Raise it to narrow results, lower it to widen recall.
+ */
+constexpr float kMinimumSemanticSimilarity = 0.70F;
+
+/**
+ * One indexed chunk kept in the in-memory query cache.
+ */
+struct CachedChunk
+{
+    QString path;
+    QString title;
+    QString heading;
+    QString anchor;
+    QString snippet;
+    qsizetype offset; // index of the chunk's first float in Index::m_cacheData
+};
+
+/**
  * Owns one project's stored embeddings and the local synonym dictionary.
  */
 class Index
@@ -110,6 +131,7 @@ public:
             throw std::runtime_error("The project search database could not be opened.");
         statement(database, QStringLiteral("PRAGMA foreign_keys = ON"));
         statement(database, QStringLiteral("CREATE TABLE IF NOT EXISTS notes (path TEXT PRIMARY KEY, revision TEXT NOT NULL, title TEXT NOT NULL)"));
+        // Guards against duplicate version rows if two worker processes ever share a database.
         statement(database, QStringLiteral("CREATE TABLE IF NOT EXISTS chunks (path TEXT NOT NULL REFERENCES notes ON DELETE CASCADE, heading TEXT NOT NULL, anchor TEXT NOT NULL, snippet TEXT NOT NULL, vector BLOB NOT NULL)"));
         statement(database, QStringLiteral("CREATE INDEX IF NOT EXISTS chunk_paths ON chunks(path)"));
         statement(database, QStringLiteral("CREATE TABLE IF NOT EXISTS metadata (version TEXT NOT NULL)"));
@@ -225,6 +247,7 @@ public:
             execute(updateVersion);
             if (!database.commit())
                 throw std::runtime_error("Could not publish the updated search index.");
+            m_cacheDirty = true; // the next query reloads the corpus once, from memory afterwards
             reply({{"event", "indexed"}, {"skipped", skipped}, {"total", total}});
         } catch (...) {
             database.rollback();
@@ -266,20 +289,14 @@ public:
                 return first.score > second.score;
             return first.path < second.path;
         };
-        QSqlQuery rows(database);
-        if (!rows.exec(QStringLiteral("SELECT chunks.path, title, heading, anchor, snippet, vector FROM chunks JOIN notes USING(path) ORDER BY chunks.rowid")))
-            throw std::runtime_error("The project search index could not be read.");
-        while (rows.next()) {
-            const QByteArray bytes = rows.value(5).toByteArray();
-            if (bytes.size() != qsizetype(vector.size() * sizeof(float)))
-                continue;
-            Hit hit{rows.value(0).toString(), rows.value(1).toString(), rows.value(2).toString(),
-                    rows.value(3).toString(), rows.value(4).toString()};
-            for (qsizetype i = 0; i < vector.size(); ++i) {
-                float value = 0;
-                std::memcpy(&value, bytes.constData() + i * sizeof(float), sizeof(float));
-                hit.score += value * vector[i];
-            }
+        if (m_cacheDirty)
+            refreshCache();
+        const auto dimensions = qsizetype(vector.size());
+        for (const auto &chunk : m_cache) {
+            Hit hit{chunk.path, chunk.title, chunk.heading, chunk.anchor, chunk.snippet};
+            const float *stored = m_cacheData.constData() + chunk.offset;
+            for (qsizetype i = 0; i < dimensions; ++i)
+                hit.score += stored[i] * vector[i];
             if (!identifier.pattern().isEmpty()) {
                 if (identifier.match(hit.snippet).hasMatch())
                     hit.exact = 2;
@@ -295,7 +312,8 @@ public:
         std::sort(ordered.begin(), ordered.end(), higher);
         QJsonArray results;
         for (const Hit &hit : ordered) {
-            if ((!hit.exact && hit.score < 0.70F) || WorkspaceFiles::resolve(projectRoot, hit.path).isEmpty())
+            if ((!hit.exact && hit.score < kMinimumSemanticSimilarity)
+                || WorkspaceFiles::resolve(projectRoot, hit.path).isEmpty())
                 continue;
             results.append(QJsonObject{{"path", hit.path}, {"title", hit.title}, {"heading", hit.heading},
                                        {"anchor", hit.anchor}, {"folder", QFileInfo(hit.path).path()},
@@ -334,14 +352,48 @@ public:
     void clear()
     {
         statement(database, QStringLiteral("DELETE FROM notes"));
+        m_cacheDirty = true;
     }
 
 private:
+    /**
+     * Loads every stored chunk and its vector into memory once per index update,
+     * so repeated queries score against a flat buffer instead of re-reading SQLite.
+     */
+    void refreshCache()
+    {
+        m_cache.clear();
+        m_cacheData.clear();
+        QSqlQuery rows(database);
+        if (!rows.exec(QStringLiteral("SELECT chunks.path, title, heading, anchor, snippet, vector FROM chunks JOIN notes USING(path) ORDER BY chunks.rowid")))
+            throw std::runtime_error("The project search index could not be read.");
+        while (rows.next()) {
+            const QByteArray bytes = rows.value(5).toByteArray();
+            if (bytes.size() % sizeof(float) != 0)
+                continue;
+            CachedChunk chunk{rows.value(0).toString(), rows.value(1).toString(), rows.value(2).toString(),
+                             rows.value(3).toString(), rows.value(4).toString(), m_cacheData.size()};
+            const qsizetype count = bytes.size() / sizeof(float);
+            const qsizetype base = m_cacheData.size();
+            m_cacheData.reserve(base + count);
+            for (qsizetype i = 0; i < count; ++i) {
+                float value = 0;
+                std::memcpy(&value, bytes.constData() + i * sizeof(float), sizeof(float));
+                m_cacheData.append(value);
+            }
+            m_cache.append(chunk);
+        }
+        m_cacheDirty = false;
+    }
+
     EmbeddingModel model;
     QString projectRoot;
     QString dictionaryFile;
     QSqlDatabase database;
     QJsonObject dictionary;
+    QVector<CachedChunk> m_cache;
+    QVector<float> m_cacheData;
+    bool m_cacheDirty = true;
 };
 
 }

@@ -31,8 +31,10 @@ ToolBar {
         }
     }
 
-    ReadingSettings {
-        id: readingSettings
+    SettingsDialog {
+        id: settingsDialog
+
+        workspace: toolbar.workspace
     }
 
     Timer {
@@ -157,50 +159,7 @@ ToolBar {
                         id: settingsButton
 
                         text: qsTr("Settings")
-                        onClicked: settingsMenu.popup(settingsButton, 0, settingsButton.height)
-
-                        ActionMenu {
-                            id: settingsMenu
-
-                            ActionMenu {
-                                title: qsTr("Appearance")
-
-                                MenuItem {
-                                    text: qsTr("System")
-                                    checkable: true
-                                    checked: Theme.colorMode === "system"
-                                    onTriggered: Theme.colorMode = "system"
-                                }
-
-                                MenuItem {
-                                    text: qsTr("Light")
-                                    checkable: true
-                                    checked: Theme.colorMode === "light"
-                                    onTriggered: Theme.colorMode = "light"
-                                }
-
-                                MenuItem {
-                                    text: qsTr("Dark")
-                                    checkable: true
-                                    checked: Theme.colorMode === "dark"
-                                    onTriggered: Theme.colorMode = "dark"
-                                }
-                            }
-
-                            MenuItem {
-                                text: qsTr("Reading settings…")
-                                onTriggered: readingSettings.open()
-                            }
-
-                            MenuSeparator {}
-
-                            MenuItem {
-                                text: qsTr("Reopen last project on startup")
-                                checkable: true
-                                checked: toolbar.workspace.restoreLastProject
-                                onTriggered: toolbar.workspace.restoreLastProject = checked
-                            }
-                        }
+                        onClicked: settingsDialog.open()
                     }
                 }
             }

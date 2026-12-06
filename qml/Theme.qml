@@ -1,17 +1,20 @@
-pragma Singleton
-
 import QtQuick
-import QtCore
+import QtQuick.Controls
 
 /*
  * Stores appearance preferences and shares the workspace palette.
  */
 QtObject {
+    id: theme
+
     property alias colorMode: saved.colorMode
     property alias textSize: saved.textSize
     property alias readingWidth: saved.readingWidth
 
-    property Settings appearance: Settings {
+    readonly property AppSettings appSettings: AppSettings {}
+    property alias languageMode: appSettings.languageMode
+
+    property Settings saved: Settings {
         id: saved
 
         category: "Appearance"
